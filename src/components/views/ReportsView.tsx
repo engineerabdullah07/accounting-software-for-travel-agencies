@@ -1,364 +1,605 @@
 import React, { useState } from 'react';
 import { useAccounting } from '../../context/AccountingContext';
-import { Scale, TrendingUp, FileSpreadsheet, Calendar, Printer, CheckCircle2, AlertCircle } from 'lucide-react';
+import {
+  Scale,
+  TrendingUp,
+  FileSpreadsheet,
+  Calendar,
+  Printer,
+  CheckCircle2,
+  AlertCircle,
+  Download,
+  Briefcase,
+  UserCheck,
+  Plane,
+  Users,
+  Target,
+  CalendarCheck,
+} from 'lucide-react';
+
+type ReportId =
+  | 'ledger'
+  | 'trial'
+  | 'pl'
+  | 'balanceSheet'
+  | 'recvPay'
+  | 'daybook'
+  | 'bkgProfit'
+  | 'pilgrimSummary'
+  | 'pilgrimList'
+  | 'bookingList'
+  | 'ticketSales'
+  | 'b2bB2c'
+  | 'leadsConv'
+  | 'attReg';
 
 export const ReportsView: React.FC = () => {
-  const { accounts, vouchers, getDayBook, formatMoney } = useAccounting();
-  const [activeTab, setActiveTab] = useState<'trial' | 'pl' | 'balanceSheet' | 'daybook'>('trial');
+  const {
+    accounts,
+    parties,
+    bookings,
+    pilgrims,
+    airTickets,
+    leads,
+    employees,
+    attendance,
+    getDayBook,
+    getAccountLedger,
+    formatMoney,
+  } = useAccounting();
+
+  const [activeReport, setActiveReport] = useState<ReportId>('trial');
   const [dayBookDate, setDayBookDate] = useState<string>(new Date().toISOString().split('T')[0]);
+  const [selectedAccId, setSelectedAccId] = useState<string>(accounts[0]?.id || '');
 
-  // Trial Balance Rows
-  const trialBalanceRows = accounts.map(acc => {
-    let debit = 0;
-    let credit = 0;
-    if (acc.category === 'ASSET' || acc.category === 'EXPENSE') {
-      debit = acc.balance;
-    } else {
-      credit = acc.balance;
-    }
-    return { ...acc, debit, credit };
-  });
-
-  const totalDebit = trialBalanceRows.reduce((acc, r) => acc + r.debit, 0);
-  const totalCredit = trialBalanceRows.reduce((acc, r) => acc + r.credit, 0);
+  // Accounts Calculations
+  const trialBalanceRows = accounts.map(acc => ({
+    ...acc,
+    debit: acc.category === 'ASSET' || acc.category === 'EXPENSE' ? acc.balance : 0,
+    credit: acc.category === 'ASSET' || acc.category === 'EXPENSE' ? 0 : acc.balance,
+  }));
+  const totalDebit = trialBalanceRows.reduce((s, r) => s + r.debit, 0);
+  const totalCredit = trialBalanceRows.reduce((s, r) => s + r.credit, 0);
   const isBalanced = Math.abs(totalDebit - totalCredit) < 1;
 
-  // Profit & Loss Calculations
   const revenues = accounts.filter(a => a.category === 'INCOME');
   const expenses = accounts.filter(a => a.category === 'EXPENSE');
-
-  const totalRevenue = revenues.reduce((acc, a) => acc + a.balance, 0);
-  const totalExpenses = expenses.reduce((acc, a) => acc + a.balance, 0);
+  const totalRevenue = revenues.reduce((s, a) => s + a.balance, 0);
+  const totalExpenses = expenses.reduce((s, a) => s + a.balance, 0);
   const netProfit = totalRevenue - totalExpenses;
 
-  // Balance Sheet
   const assets = accounts.filter(a => a.category === 'ASSET');
   const liabilities = accounts.filter(a => a.category === 'LIABILITY');
   const equities = accounts.filter(a => a.category === 'EQUITY');
+  const totalAssets = assets.reduce((s, a) => s + a.balance, 0);
+  const totalLiabilities = liabilities.reduce((s, a) => s + a.balance, 0);
+  const totalEquity = equities.reduce((s, a) => s + a.balance, 0) + netProfit;
 
-  const totalAssets = assets.reduce((acc, a) => acc + a.balance, 0);
-  const totalLiabilities = liabilities.reduce((acc, a) => acc + a.balance, 0);
-  const totalEquity = equities.reduce((acc, a) => acc + a.balance, 0) + netProfit;
-
-  // Day Book
   const dayBookRows = getDayBook(dayBookDate);
+  const accountLedgerRows = selectedAccId ? getAccountLedger(selectedAccId) : [];
+
+  const customers = parties.filter(p => p.type === 'CUSTOMER');
+  const suppliers = parties.filter(p => p.type === 'SUPPLIER');
+
+  const reportGroups: Array<{ group: string; items: Array<{ id: ReportId; label: string; icon: React.ComponentType<{ className?: string }> }> }> = [
+    {
+      group: 'Accounting',
+      items: [
+        { id: 'ledger', label: 'Account Ledger', icon: FileSpreadsheet },
+        { id: 'trial', label: 'Trial Balance', icon: Scale },
+        { id: 'pl', label: 'Profit & Loss', icon: TrendingUp },
+        { id: 'balanceSheet', label: 'Balance Sheet', icon: FileSpreadsheet },
+        { id: 'recvPay', label: 'Receivables & Payables', icon: Users },
+        { id: 'daybook', label: 'Day Book (Roznamcha)', icon: Calendar },
+      ],
+    },
+    {
+      group: 'Travel Desk',
+      items: [
+        { id: 'bkgProfit', label: 'Booking Profitability', icon: Briefcase },
+        { id: 'pilgrimSummary', label: 'Pilgrims Summary', icon: UserCheck },
+        { id: 'pilgrimList', label: 'Pilgrim List', icon: UserCheck },
+        { id: 'bookingList', label: 'Booking List', icon: Briefcase },
+        { id: 'ticketSales', label: 'Air Ticket Sales', icon: Plane },
+      ],
+    },
+    {
+      group: 'CRM & Team',
+      items: [
+        { id: 'b2bB2c', label: 'B2B & B2C Summary', icon: Users },
+        { id: 'leadsConv', label: 'Leads & Conversion', icon: Target },
+        { id: 'attReg', label: 'Attendance Register', icon: CalendarCheck },
+      ],
+    },
+  ];
+
+  const exportCurrentCsv = () => {
+    let rows: any[][] = [];
+    if (activeReport === 'trial') {
+      rows = [['Code', 'Account', 'Category', 'Debit', 'Credit'], ...trialBalanceRows.map(r => [r.code, r.name, r.category, r.debit, r.credit])];
+    } else if (activeReport === 'bkgProfit') {
+      rows = [['Booking #', 'Customer', 'Category', 'Total Sale', 'Cost', 'Profit'], ...bookings.map(b => [b.bookingNumber, b.customerName, b.category, b.totalAmount, b.totalCost, b.totalAmount - b.totalCost])];
+    } else if (activeReport === 'pilgrimList') {
+      rows = [['Name', 'Gender', 'Age', 'Passport #', 'CNIC', 'Mahram', 'Visa Status'], ...pilgrims.map(p => [p.fullName, p.gender, p.ageGroup, p.passportNo, p.cnic, p.mahram, p.visaStatus])];
+    } else if (activeReport === 'ticketSales') {
+      rows = [['Ref', 'PNR', 'Airline', 'Client', 'Status', 'Cost', 'Sale', 'Profit'], ...airTickets.map(t => [t.ticketRef, t.pnr, t.airline, t.customerName, t.status, t.totalCost, t.totalSale, t.profit])];
+    } else {
+      rows = [['Account', 'Balance'], ...accounts.map(a => [a.name, a.balance])];
+    }
+    const csv = rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    a.download = `TravelLedger_Report_${activeReport}_${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
+  };
 
   return (
     <div className="space-y-6 animate-fade-in pb-12">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 print:hidden">
         <div>
-          <h1 className="text-2xl font-extrabold text-cream-950 tracking-tight">
-            Financial Statements & Audit Reports
-          </h1>
+          <h1 className="text-2xl font-extrabold text-cream-950 tracking-tight">Reports & Financial Statements</h1>
           <p className="text-xs text-cream-500 mt-1">
-            Trial Balance equilibrium, real-time Profit & Loss (P&L), Balance Sheet, and Roznamcha Day Book.
+            Audited double-entry statements, travel margin reports, pilgrim manifests, and CRM analytics.
           </p>
         </div>
-
-        <button
-          onClick={() => window.print()}
-          className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-cream-200 text-cream-800 text-xs font-semibold hover:bg-cream-100 transition-colors"
-        >
-          <Printer className="w-4 h-4" />
-          <span>Print Statement</span>
-        </button>
+        <div className="flex gap-2">
+          <button onClick={exportCurrentCsv} className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-cream-200 text-cream-800 text-xs font-semibold hover:bg-cream-100">
+            <Download className="w-4 h-4" /> Export CSV
+          </button>
+          <button onClick={() => window.print()} className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-cream-900 text-gold-300 text-xs font-bold shadow-creamy">
+            <Printer className="w-4 h-4" /> Print Report
+          </button>
+        </div>
       </div>
 
-      {/* Tabs */}
-      <div className="flex flex-wrap items-center gap-1.5 border-b border-cream-200 pb-2">
-        <button
-          onClick={() => setActiveTab('trial')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-            activeTab === 'trial' ? 'bg-cream-900 text-gold-300 shadow-creamy' : 'text-cream-600 hover:bg-cream-100'
-          }`}
-        >
-          <Scale className="w-4 h-4" />
-          <span>Trial Balance</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('pl')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-            activeTab === 'pl' ? 'bg-cream-900 text-gold-300 shadow-creamy' : 'text-cream-600 hover:bg-cream-100'
-          }`}
-        >
-          <TrendingUp className="w-4 h-4" />
-          <span>Profit & Loss (P&L)</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('balanceSheet')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-            activeTab === 'balanceSheet' ? 'bg-cream-900 text-gold-300 shadow-creamy' : 'text-cream-600 hover:bg-cream-100'
-          }`}
-        >
-          <FileSpreadsheet className="w-4 h-4" />
-          <span>Balance Sheet</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('daybook')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-            activeTab === 'daybook' ? 'bg-cream-900 text-gold-300 shadow-creamy' : 'text-cream-600 hover:bg-cream-100'
-          }`}
-        >
-          <Calendar className="w-4 h-4" />
-          <span>Roznamcha (Day Book)</span>
-        </button>
-      </div>
-
-      {/* 1. Trial Balance */}
-      {activeTab === 'trial' && (
-        <div className="creamy-card p-6 space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-cream-200">
-            <div>
-              <h3 className="text-base font-bold text-cream-950">Trial Balance Verification</h3>
-              <p className="text-xs text-cream-500">Every ledger balance verified as of today</p>
-            </div>
-            <div className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold border ${
-              isBalanced ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-rose-50 text-rose-800 border-rose-200'
-            }`}>
-              {isBalanced ? <CheckCircle2 className="w-4 h-4 text-emerald-600" /> : <AlertCircle className="w-4 h-4 text-rose-600" />}
-              <span>{isBalanced ? 'Balanced: Total Debit = Total Credit' : 'Imbalance Detected'}</span>
-            </div>
+      {/* Grouped Report Selector */}
+      <div className="creamy-card p-4 space-y-3 print:hidden">
+        {reportGroups.map(grp => (
+          <div key={grp.group} className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[10px] font-extrabold uppercase tracking-wider text-cream-400 w-28 shrink-0">{grp.group}</span>
+            {grp.items.map(it => {
+              const Icon = it.icon;
+              return (
+                <button
+                  key={it.id}
+                  onClick={() => setActiveReport(it.id)}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                    activeReport === it.id ? 'bg-cream-900 text-gold-300 shadow-sm' : 'bg-cream-50 text-cream-700 hover:bg-cream-100'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  <span>{it.label}</span>
+                </button>
+              );
+            })}
           </div>
+        ))}
+      </div>
 
-          <table className="w-full text-left text-xs">
-            <thead className="bg-cream-100/70 border-b border-cream-200 text-cream-600 font-semibold uppercase text-[10px] tracking-wider">
+      {/* 1. Account Ledger */}
+      {activeReport === 'ledger' && (
+        <div className="creamy-card p-5 space-y-4 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-base font-extrabold text-cream-950">General Ledger Account Statement</h2>
+            <select value={selectedAccId} onChange={e => setSelectedAccId(e.target.value)} className="px-3 py-1.5 bg-cream-50 border border-cream-200 rounded-xl font-bold">
+              {accounts.map(a => <option key={a.id} value={a.id}>{a.code} - {a.name}</option>)}
+            </select>
+          </div>
+          <table className="w-full text-left">
+            <thead className="bg-cream-100/70 text-[10px] uppercase font-bold text-cream-600">
               <tr>
-                <th className="py-2.5 px-4 w-28">GL Code</th>
-                <th className="py-2.5 px-3">Account Title</th>
-                <th className="py-2.5 px-3">Classification</th>
-                <th className="py-2.5 px-4 text-right">Debit Balance</th>
-                <th className="py-2.5 px-4 text-right">Credit Balance</th>
+                <th className="py-2.5 px-3">Date</th>
+                <th className="py-2.5 px-3">Voucher #</th>
+                <th className="py-2.5 px-3">Particulars</th>
+                <th className="py-2.5 px-3 text-right">Debit</th>
+                <th className="py-2.5 px-3 text-right">Credit</th>
+                <th className="py-2.5 px-3 text-right">Balance</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-cream-100 font-mono">
-              {trialBalanceRows.map(row => (
-                <tr key={row.id} className="hover:bg-cream-50/70">
-                  <td className="py-2 px-4 font-bold text-cream-900">{row.code}</td>
-                  <td className="py-2 px-3 font-sans font-semibold text-cream-950">{row.name}</td>
-                  <td className="py-2 px-3 font-sans text-cream-500">{row.subCategory}</td>
-                  <td className="py-2 px-4 text-right text-cream-900">
-                    {row.debit > 0 ? formatMoney(row.debit) : '-'}
-                  </td>
-                  <td className="py-2 px-4 text-right text-cream-900">
-                    {row.credit > 0 ? formatMoney(row.credit) : '-'}
-                  </td>
+              {accountLedgerRows.map(r => (
+                <tr key={r.id}>
+                  <td className="py-2 px-3">{r.date}</td>
+                  <td className="py-2 px-3 font-bold">{r.voucherNo}</td>
+                  <td className="py-2 px-3 font-sans">{r.particulars}</td>
+                  <td className="py-2 px-3 text-right">{r.debit > 0 ? formatMoney(r.debit) : '-'}</td>
+                  <td className="py-2 px-3 text-right">{r.credit > 0 ? formatMoney(r.credit) : '-'}</td>
+                  <td className="py-2 px-3 text-right font-bold">{formatMoney(r.runningBalance)}</td>
                 </tr>
               ))}
-              <tr className="bg-cream-200/60 font-extrabold text-sm text-cream-950">
-                <td colSpan={3} className="py-3 px-4 font-sans text-right uppercase text-xs tracking-wider">
-                  Total Trial Balance Equilibrium:
-                </td>
-                <td className="py-3 px-4 text-right text-emerald-900 font-mono">
-                  {formatMoney(totalDebit)}
-                </td>
-                <td className="py-3 px-4 text-right text-emerald-900 font-mono">
-                  {formatMoney(totalCredit)}
-                </td>
-              </tr>
             </tbody>
           </table>
         </div>
       )}
 
-      {/* 2. Profit & Loss Statement */}
-      {activeTab === 'pl' && (
-        <div className="creamy-card p-6 space-y-6 max-w-4xl mx-auto">
-          <div className="text-center pb-4 border-b border-cream-200">
-            <h2 className="text-xl font-extrabold text-cream-950">Travel Agency Profit & Loss Statement</h2>
-            <p className="text-xs text-cream-500 mt-1">Operating revenue (flight commissions, hotel margins) vs overhead expenses</p>
-          </div>
-
-          <div className="space-y-4 text-xs">
-            {/* Income */}
+      {/* 2. Trial Balance */}
+      {activeReport === 'trial' && (
+        <div className="creamy-card overflow-hidden text-xs">
+          <div className="p-5 border-b border-cream-200 flex justify-between items-center">
             <div>
-              <h4 className="font-bold text-cream-900 uppercase tracking-wider pb-1 border-b border-cream-200">
-                1. Operating Revenue & Gross Margins
-              </h4>
-              <div className="space-y-1.5 pt-2">
-                {revenues.map(r => (
-                  <div key={r.id} className="flex justify-between py-1">
-                    <span className="text-cream-700">{r.code} - {r.name}</span>
-                    <span className="font-mono font-bold text-cream-950">{formatMoney(r.balance)}</span>
-                  </div>
-                ))}
-                <div className="flex justify-between py-2 border-t border-cream-200 font-bold text-emerald-900">
-                  <span>Total Gross Revenue:</span>
-                  <span className="font-mono">{formatMoney(totalRevenue)}</span>
-                </div>
-              </div>
+              <h2 className="text-base font-extrabold text-cream-950">Trial Balance Summary</h2>
+              <p className="text-cream-500">Asset & Expense Debits vs Liability, Equity & Revenue Credits</p>
             </div>
-
-            {/* Expenses */}
-            <div>
-              <h4 className="font-bold text-cream-900 uppercase tracking-wider pb-1 border-b border-cream-200">
-                2. Operating Expenses
-              </h4>
-              <div className="space-y-1.5 pt-2">
-                {expenses.map(e => (
-                  <div key={e.id} className="flex justify-between py-1">
-                    <span className="text-cream-700">{e.code} - {e.name}</span>
-                    <span className="font-mono text-rose-800">{formatMoney(e.balance)}</span>
-                  </div>
-                ))}
-                <div className="flex justify-between py-2 border-t border-cream-200 font-bold text-rose-900">
-                  <span>Total Expenses:</span>
-                  <span className="font-mono">({formatMoney(totalExpenses)})</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Net Profit */}
-            <div className="p-4 rounded-xl bg-gold-50/80 border border-gold-300 flex items-center justify-between text-base font-extrabold text-cream-950">
-              <div>
-                <div>NET PROFIT / (LOSS)</div>
-                <p className="text-[11px] text-cream-500 font-normal">Realized agency operating profit</p>
-              </div>
-              <div className="text-2xl font-mono text-emerald-900">
-                {formatMoney(netProfit)}
-              </div>
+            <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold ${isBalanced ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-amber-50 text-amber-900 border border-amber-200'}`}>
+              {isBalanced ? <CheckCircle2 className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
+              <span>{isBalanced ? 'Balanced' : `Diff: ${formatMoney(Math.abs(totalDebit - totalCredit))}`}</span>
             </div>
           </div>
-        </div>
-      )}
-
-      {/* 3. Balance Sheet */}
-      {activeTab === 'balanceSheet' && (
-        <div className="creamy-card p-6 space-y-6 max-w-4xl mx-auto">
-          <div className="text-center pb-4 border-b border-cream-200">
-            <h2 className="text-xl font-extrabold text-cream-950">Balance Sheet (Financial Position)</h2>
-            <p className="text-xs text-cream-500 mt-1">Assets = Liabilities + Owner Capital & Retained Earnings</p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 text-xs">
-            {/* ASSETS */}
-            <div className="space-y-3">
-              <h4 className="font-bold text-cream-950 uppercase tracking-wider pb-1 border-b-2 border-cream-900">
-                ASSETS (Current & Fixed)
-              </h4>
-              <div className="space-y-1.5">
-                {assets.map(a => (
-                  <div key={a.id} className="flex justify-between py-1 border-b border-cream-100">
-                    <span className="text-cream-700">{a.code} - {a.name}</span>
-                    <span className="font-mono font-bold text-cream-950">{formatMoney(a.balance)}</span>
-                  </div>
-                ))}
-              </div>
-              <div className="pt-2 flex justify-between font-extrabold text-sm text-cream-950 border-t-2 border-cream-900">
-                <span>TOTAL ASSETS:</span>
-                <span className="font-mono text-emerald-900">{formatMoney(totalAssets)}</span>
-              </div>
-            </div>
-
-            {/* LIABILITIES & EQUITY */}
-            <div className="space-y-6">
-              <div className="space-y-3">
-                <h4 className="font-bold text-cream-950 uppercase tracking-wider pb-1 border-b-2 border-cream-900">
-                  LIABILITIES (Suppliers & Advances)
-                </h4>
-                <div className="space-y-1.5">
-                  {liabilities.map(l => (
-                    <div key={l.id} className="flex justify-between py-1 border-b border-cream-100">
-                      <span className="text-cream-700">{l.code} - {l.name}</span>
-                      <span className="font-mono font-bold text-cream-950">{formatMoney(l.balance)}</span>
-                    </div>
-                  ))}
-                </div>
-                <div className="pt-2 flex justify-between font-bold text-xs text-cream-950 border-t border-cream-200">
-                  <span>Total Liabilities:</span>
-                  <span className="font-mono">{formatMoney(totalLiabilities)}</span>
-                </div>
-              </div>
-
-              <div className="space-y-3">
-                <h4 className="font-bold text-cream-950 uppercase tracking-wider pb-1 border-b-2 border-cream-900">
-                  CAPITAL & RESERVES
-                </h4>
-                <div className="space-y-1.5">
-                  {equities.map(e => (
-                    <div key={e.id} className="flex justify-between py-1 border-b border-cream-100">
-                      <span className="text-cream-700">{e.code} - {e.name}</span>
-                      <span className="font-mono font-bold text-cream-950">{formatMoney(e.balance)}</span>
-                    </div>
-                  ))}
-                  <div className="flex justify-between py-1 border-b border-cream-100 text-emerald-800 font-semibold">
-                    <span>Current Year Net Profit (P&L)</span>
-                    <span className="font-mono">+{formatMoney(netProfit)}</span>
-                  </div>
-                </div>
-                <div className="pt-2 flex justify-between font-bold text-xs text-cream-950 border-t border-cream-200">
-                  <span>Total Capital & Reserves:</span>
-                  <span className="font-mono">{formatMoney(totalEquity)}</span>
-                </div>
-              </div>
-
-              <div className="pt-3 flex justify-between font-extrabold text-sm text-cream-950 border-t-2 border-cream-900">
-                <span>TOTAL LIABILITIES & CAPITAL:</span>
-                <span className="font-mono text-emerald-900">{formatMoney(totalLiabilities + totalEquity)}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 4. Day Book (Roznamcha) */}
-      {activeTab === 'daybook' && (
-        <div className="creamy-card p-6 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-cream-200 pb-3">
-            <div>
-              <h3 className="text-base font-bold text-cream-950">Roznamcha (Daily Cash & Bank Register)</h3>
-              <p className="text-xs text-cream-500">Every voucher and settlement transacted on the selected date</p>
-            </div>
-            <div className="flex items-center gap-2 text-xs">
-              <span className="text-cream-500 font-semibold">Select Date:</span>
-              <input
-                type="date"
-                value={dayBookDate}
-                onChange={(e) => setDayBookDate(e.target.value)}
-                className="px-2.5 py-1 bg-cream-50 border border-cream-200 rounded-lg text-cream-900 font-medium"
-              />
-            </div>
-          </div>
-
-          <table className="w-full text-left text-xs">
-            <thead className="bg-cream-100/70 border-b border-cream-200 text-cream-600 font-semibold uppercase text-[10px] tracking-wider">
+          <table className="w-full text-left">
+            <thead className="bg-cream-100/70 text-[10px] font-bold uppercase text-cream-600">
               <tr>
-                <th className="py-2.5 px-4 w-32">Voucher #</th>
-                <th className="py-2.5 px-3 w-24">Type</th>
-                <th className="py-2.5 px-3">Transaction Narration</th>
-                <th className="py-2.5 px-4 text-right">Debit ($)</th>
-                <th className="py-2.5 px-4 text-right">Credit ($)</th>
+                <th className="py-2.5 px-4">Code</th>
+                <th className="py-2.5 px-3">Account</th>
+                <th className="py-2.5 px-3">Category</th>
+                <th className="py-2.5 px-3 text-right">Debit</th>
+                <th className="py-2.5 px-4 text-right">Credit</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-cream-100 font-mono">
-              {dayBookRows.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="py-8 text-center text-xs text-cream-500 font-sans">
-                    No vouchers posted on {dayBookDate}.
-                  </td>
+            <tbody className="divide-y divide-cream-100">
+              {trialBalanceRows.map(r => (
+                <tr key={r.id}>
+                  <td className="py-2 px-4 font-mono">{r.code}</td>
+                  <td className="py-2 px-3 font-semibold">{r.name}</td>
+                  <td className="py-2 px-3 text-[10px] font-bold">{r.category}</td>
+                  <td className="py-2 px-3 text-right font-mono whitespace-nowrap">{r.debit > 0 ? formatMoney(r.debit) : '-'}</td>
+                  <td className="py-2 px-4 text-right font-mono whitespace-nowrap">{r.credit > 0 ? formatMoney(r.credit) : '-'}</td>
                 </tr>
-              ) : (
-                dayBookRows.map((row, idx) => (
-                  <tr key={idx} className="hover:bg-cream-50/70">
-                    <td className="py-2.5 px-4 font-bold text-cream-950">{row.voucherNo}</td>
-                    <td className="py-2.5 px-3">
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-cream-200 text-cream-900">
-                        {row.type}
-                      </span>
-                    </td>
-                    <td className="py-2.5 px-3 font-sans text-cream-800">{row.narration}</td>
-                    <td className="py-2.5 px-4 text-right text-emerald-800">{formatMoney(row.debit)}</td>
-                    <td className="py-2.5 px-4 text-right text-sky-800">{formatMoney(row.credit)}</td>
-                  </tr>
-                ))
-              )}
+              ))}
+            </tbody>
+            <tfoot className="bg-cream-100 font-extrabold font-mono border-t">
+              <tr>
+                <td colSpan={3} className="py-3 px-4 text-right font-sans uppercase">Totals</td>
+                <td className="py-3 px-3 text-right">{formatMoney(totalDebit)}</td>
+                <td className="py-3 px-4 text-right">{formatMoney(totalCredit)}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      )}
+
+      {/* 3. Profit & Loss */}
+      {activeReport === 'pl' && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs">
+          <div className="creamy-card p-5 space-y-3">
+            <h3 className="text-sm font-extrabold text-emerald-900 border-b pb-2">Operating Revenue (Income)</h3>
+            {revenues.map(r => (
+              <div key={r.id} className="flex justify-between py-1 border-b border-cream-100">
+                <span>{r.code} - {r.name}</span>
+                <span className="font-mono font-bold">{formatMoney(r.balance)}</span>
+              </div>
+            ))}
+            <div className="flex justify-between pt-2 font-extrabold text-sm text-emerald-900">
+              <span>Total Revenue</span>
+              <span className="font-mono">{formatMoney(totalRevenue)}</span>
+            </div>
+          </div>
+          <div className="creamy-card p-5 space-y-3">
+            <h3 className="text-sm font-extrabold text-rose-900 border-b pb-2">Operating Expenses</h3>
+            {expenses.map(e => (
+              <div key={e.id} className="flex justify-between py-1 border-b border-cream-100">
+                <span>{e.code} - {e.name}</span>
+                <span className="font-mono font-bold">{formatMoney(e.balance)}</span>
+              </div>
+            ))}
+            <div className="flex justify-between pt-2 font-extrabold text-sm text-rose-900">
+              <span>Total Expenses</span>
+              <span className="font-mono">{formatMoney(totalExpenses)}</span>
+            </div>
+            <div className="p-3 rounded-xl bg-cream-900 text-gold-300 flex justify-between font-extrabold text-sm mt-3">
+              <span>Net Profit</span>
+              <span className="font-mono">{formatMoney(netProfit)}</span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 4. Balance Sheet */}
+      {activeReport === 'balanceSheet' && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs">
+          <div className="creamy-card p-5 space-y-2">
+            <h3 className="text-sm font-extrabold text-cream-950 border-b pb-2">Assets</h3>
+            {assets.map(a => (
+              <div key={a.id} className="flex justify-between py-1 border-b border-cream-100">
+                <span>{a.name}</span>
+                <span className="font-mono font-bold">{formatMoney(a.balance)}</span>
+              </div>
+            ))}
+            <div className="flex justify-between pt-2 font-extrabold text-sm">
+              <span>Total Assets</span>
+              <span className="font-mono">{formatMoney(totalAssets)}</span>
+            </div>
+          </div>
+          <div className="creamy-card p-5 space-y-2">
+            <h3 className="text-sm font-extrabold text-cream-950 border-b pb-2">Liabilities & Equity</h3>
+            {liabilities.map(l => (
+              <div key={l.id} className="flex justify-between py-1 border-b border-cream-100">
+                <span>{l.name}</span>
+                <span className="font-mono font-bold">{formatMoney(l.balance)}</span>
+              </div>
+            ))}
+            {equities.map(eq => (
+              <div key={eq.id} className="flex justify-between py-1 border-b border-cream-100">
+                <span>{eq.name}</span>
+                <span className="font-mono font-bold">{formatMoney(eq.balance)}</span>
+              </div>
+            ))}
+            <div className="flex justify-between py-1 text-emerald-800 font-bold">
+              <span>Current Period Net Profit</span>
+              <span className="font-mono">{formatMoney(netProfit)}</span>
+            </div>
+            <div className="flex justify-between pt-2 font-extrabold text-sm">
+              <span>Total Liabilities + Equity</span>
+              <span className="font-mono">{formatMoney(totalLiabilities + totalEquity)}</span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 5. Receivables & Payables */}
+      {activeReport === 'recvPay' && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs">
+          <div className="creamy-card p-5 space-y-2">
+            <h3 className="text-sm font-extrabold text-amber-900 border-b pb-2">Client Receivables ({customers.length})</h3>
+            {customers.map(c => (
+              <div key={c.id} className="flex justify-between py-1.5 border-b border-cream-100">
+                <span>{c.name} <span className="text-[10px] text-cream-400">({c.segment})</span></span>
+                <span className="font-mono font-bold">{formatMoney(c.currentBalance)}</span>
+              </div>
+            ))}
+          </div>
+          <div className="creamy-card p-5 space-y-2">
+            <h3 className="text-sm font-extrabold text-rose-900 border-b pb-2">Supplier Payables ({suppliers.length})</h3>
+            {suppliers.map(s => (
+              <div key={s.id} className="flex justify-between py-1.5 border-b border-cream-100">
+                <span>{s.name}</span>
+                <span className="font-mono font-bold">{formatMoney(s.currentBalance)}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* 6. Day Book */}
+      {activeReport === 'daybook' && (
+        <div className="creamy-card p-5 space-y-4 text-xs">
+          <div className="flex justify-between items-center">
+            <h2 className="text-base font-extrabold text-cream-950">Roznamcha (Day Book)</h2>
+            <input type="date" value={dayBookDate} onChange={e => setDayBookDate(e.target.value)} className="px-3 py-1.5 bg-cream-50 border border-cream-200 rounded-xl font-bold" />
+          </div>
+          <table className="w-full text-left">
+            <thead className="bg-cream-100/70 text-[10px] font-bold uppercase text-cream-600">
+              <tr>
+                <th className="py-2.5 px-3">Status</th>
+                <th className="py-2.5 px-3">Voucher #</th>
+                <th className="py-2.5 px-3">Type</th>
+                <th className="py-2.5 px-3">Narration</th>
+                <th className="py-2.5 px-3 text-right">Amount</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-cream-100">
+              {dayBookRows.map((r, i) => (
+                <tr key={i}>
+                  <td className="py-2 px-3 font-bold">{r.time}</td>
+                  <td className="py-2 px-3 font-mono font-bold">{r.voucherNo}</td>
+                  <td className="py-2 px-3">{r.type}</td>
+                  <td className="py-2 px-3">{r.narration}</td>
+                  <td className="py-2 px-3 text-right font-mono font-bold">{formatMoney(r.debit)}</td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
       )}
 
+      {/* 7. Booking Profitability */}
+      {activeReport === 'bkgProfit' && (
+        <div className="creamy-card overflow-hidden text-xs">
+          <table className="w-full text-left">
+            <thead className="bg-cream-100/70 text-[10px] font-bold uppercase text-cream-600">
+              <tr>
+                <th className="py-3 px-4">Booking #</th>
+                <th className="py-3 px-3">Client & Package</th>
+                <th className="py-3 px-3 text-right">Sale</th>
+                <th className="py-3 px-3 text-right">Cost</th>
+                <th className="py-3 px-4 text-right">Net Profit</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-cream-100">
+              {bookings.map(b => (
+                <tr key={b.id}>
+                  <td className="py-2.5 px-4 font-mono font-bold">{b.bookingNumber}</td>
+                  <td className="py-2.5 px-3">{b.customerName} — {b.packageTitle || b.category}</td>
+                  <td className="py-2.5 px-3 text-right font-mono">{formatMoney(b.totalAmount)}</td>
+                  <td className="py-2.5 px-3 text-right font-mono">{formatMoney(b.totalCost)}</td>
+                  <td className="py-2.5 px-4 text-right font-mono font-bold text-emerald-700">{formatMoney(b.totalAmount - b.totalCost)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* 8. Pilgrims Summary */}
+      {activeReport === 'pilgrimSummary' && (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
+          {(['ISSUED', 'APPLIED', 'NOT_APPLIED', 'REJECTED'] as const).map(st => (
+            <div key={st} className="creamy-card p-5">
+              <div className="text-[10px] font-bold text-cream-500 uppercase">{st.replace('_', ' ')}</div>
+              <div className="text-2xl font-extrabold mt-1">{pilgrims.filter(p => p.visaStatus === st).length}</div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* 9. Pilgrim List */}
+      {activeReport === 'pilgrimList' && (
+        <div className="creamy-card overflow-hidden text-xs">
+          <table className="w-full text-left">
+            <thead className="bg-cream-100/70 text-[10px] font-bold uppercase text-cream-600">
+              <tr>
+                <th className="py-3 px-4">Pilgrim Name</th>
+                <th className="py-3 px-3">Passport #</th>
+                <th className="py-3 px-3">Gender / Age</th>
+                <th className="py-3 px-3">CNIC / Mahram</th>
+                <th className="py-3 px-4">Visa Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-cream-100">
+              {pilgrims.map(p => (
+                <tr key={p.id}>
+                  <td className="py-2.5 px-4 font-bold">{p.fullName}</td>
+                  <td className="py-2.5 px-3 font-mono">{p.passportNo}</td>
+                  <td className="py-2.5 px-3">{p.gender} • {p.ageGroup}</td>
+                  <td className="py-2.5 px-3">{p.cnic} / {p.mahram}</td>
+                  <td className="py-2.5 px-4 font-bold">{p.visaStatus}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* 10. Booking List */}
+      {activeReport === 'bookingList' && (
+        <div className="creamy-card overflow-hidden text-xs">
+          <table className="w-full text-left">
+            <thead className="bg-cream-100/70 text-[10px] font-bold uppercase text-cream-600">
+              <tr>
+                <th className="py-3 px-4">Booking #</th>
+                <th className="py-3 px-3">Customer</th>
+                <th className="py-3 px-3">Travel Date</th>
+                <th className="py-3 px-3">Status</th>
+                <th className="py-3 px-4 text-right">Balance Due</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-cream-100">
+              {bookings.map(b => (
+                <tr key={b.id}>
+                  <td className="py-2.5 px-4 font-mono font-bold">{b.bookingNumber}</td>
+                  <td className="py-2.5 px-3">{b.customerName}</td>
+                  <td className="py-2.5 px-3 font-mono">{b.travelDate}</td>
+                  <td className="py-2.5 px-3 font-bold">{b.status}</td>
+                  <td className="py-2.5 px-4 text-right font-mono font-bold">{formatMoney(b.balanceDue)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* 11. Air Ticket Sales */}
+      {activeReport === 'ticketSales' && (
+        <div className="creamy-card overflow-hidden text-xs">
+          <table className="w-full text-left">
+            <thead className="bg-cream-100/70 text-[10px] font-bold uppercase text-cream-600">
+              <tr>
+                <th className="py-3 px-4">PNR / Ref</th>
+                <th className="py-3 px-3">Airline</th>
+                <th className="py-3 px-3">Client</th>
+                <th className="py-3 px-3">Status</th>
+                <th className="py-3 px-3 text-right">Sale</th>
+                <th className="py-3 px-4 text-right">Profit</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-cream-100">
+              {airTickets.map(t => (
+                <tr key={t.id}>
+                  <td className="py-2.5 px-4 font-mono font-bold">{t.pnr} ({t.ticketRef})</td>
+                  <td className="py-2.5 px-3">{t.airline}</td>
+                  <td className="py-2.5 px-3">{t.customerName}</td>
+                  <td className="py-2.5 px-3 font-bold">{t.status}</td>
+                  <td className="py-2.5 px-3 text-right font-mono">{formatMoney(t.totalSale)}</td>
+                  <td className="py-2.5 px-4 text-right font-mono font-bold text-emerald-700">{formatMoney(t.profit)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* 12. B2B & B2C Summary */}
+      {activeReport === 'b2bB2c' && (
+        <div className="creamy-card overflow-hidden text-xs">
+          <table className="w-full text-left">
+            <thead className="bg-cream-100/70 text-[10px] font-bold uppercase text-cream-600">
+              <tr>
+                <th className="py-3 px-4">Client</th>
+                <th className="py-3 px-3">Segment</th>
+                <th className="py-3 px-3 text-right">Credit Limit</th>
+                <th className="py-3 px-3 text-right">Current Balance</th>
+                <th className="py-3 px-4 text-center">Credit Alert</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-cream-100">
+              {customers.map(c => {
+                const over = Boolean(c.creditLimit && c.currentBalance > c.creditLimit);
+                return (
+                  <tr key={c.id} className={over ? 'bg-rose-50/50' : ''}>
+                    <td className="py-2.5 px-4 font-bold">{c.name}</td>
+                    <td className="py-2.5 px-3 font-bold">{c.segment}</td>
+                    <td className="py-2.5 px-3 text-right font-mono">{c.creditLimit ? formatMoney(c.creditLimit) : '-'}</td>
+                    <td className="py-2.5 px-3 text-right font-mono font-bold">{formatMoney(c.currentBalance)}</td>
+                    <td className="py-2.5 px-4 text-center">
+                      {over ? <span className="px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-bold text-[10px]">OVER LIMIT</span> : <span className="text-emerald-700 font-bold">OK</span>}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* 13. Leads & Conversion */}
+      {activeReport === 'leadsConv' && (
+        <div className="creamy-card p-5 space-y-3 text-xs">
+          <div className="grid grid-cols-3 gap-4">
+            <div className="p-3 rounded-xl bg-cream-50 border border-cream-200">
+              <div className="text-[10px] font-bold uppercase text-cream-500">Total Leads</div>
+              <div className="text-xl font-extrabold">{leads.length}</div>
+            </div>
+            <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+              <div className="text-[10px] font-bold uppercase text-emerald-700">Won / Converted</div>
+              <div className="text-xl font-extrabold text-emerald-900">{leads.filter(l => l.stage === 'WON').length}</div>
+            </div>
+            <div className="p-3 rounded-xl bg-gold-50 border border-gold-200">
+              <div className="text-[10px] font-bold uppercase text-gold-700">Pipeline Value</div>
+              <div className="text-xl font-extrabold font-mono">{formatMoney(leads.reduce((s, l) => s + l.estimatedValue, 0))}</div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 14. Attendance Register */}
+      {activeReport === 'attReg' && (
+        <div className="creamy-card overflow-hidden text-xs">
+          <table className="w-full text-left">
+            <thead className="bg-cream-100/70 text-[10px] font-bold uppercase text-cream-600">
+              <tr>
+                <th className="py-3 px-4">Date</th>
+                <th className="py-3 px-3">Employee</th>
+                <th className="py-3 px-3">Status</th>
+                <th className="py-3 px-3">Check In</th>
+                <th className="py-3 px-4">Notes</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-cream-100">
+              {attendance.map(a => {
+                const emp = employees.find(e => e.id === a.employeeId);
+                return (
+                  <tr key={a.id}>
+                    <td className="py-2.5 px-4 font-mono">{a.date}</td>
+                    <td className="py-2.5 px-3 font-bold">{emp?.fullName || a.employeeId}</td>
+                    <td className="py-2.5 px-3 font-bold">{a.status}</td>
+                    <td className="py-2.5 px-3 font-mono">{a.checkIn || '-'}</td>
+                    <td className="py-2.5 px-4">{a.notes || '-'}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 };

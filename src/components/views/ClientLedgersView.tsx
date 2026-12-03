@@ -28,17 +28,22 @@ export const ClientLedgersView: React.FC<ClientLedgersViewProps> = ({
   const [fromDate, setFromDate] = useState<string>('2026-11-01');
   const [toDate, setToDate] = useState<string>(new Date().toISOString().split('T')[0]);
   const [searchTerm, setSearchTerm] = useState('');
+  const [segmentFilter, setSegmentFilter] = useState<'ALL' | 'B2B' | 'B2C'>('ALL');
+  const [includeUnapproved, setIncludeUnapproved] = useState(false);
 
   const selectedCustomer = customers.find(c => c.id === selectedCustomerId) || customers[0];
 
   // Filtered customer list
-  const filteredCustomers = customers.filter(c =>
-    c.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    c.phone.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredCustomers = customers.filter(c => {
+    const matchText =
+      c.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      c.phone.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchSeg = segmentFilter === 'ALL' || c.segment === segmentFilter;
+    return matchText && matchSeg;
+  });
 
   // Get running ledger transactions for selected customer
-  const ledgerTxs = selectedCustomer ? getPartyLedger(selectedCustomer.id, fromDate, toDate) : [];
+  const ledgerTxs = selectedCustomer ? getPartyLedger(selectedCustomer.id, fromDate, toDate, includeUnapproved) : [];
 
   const totalDebit = ledgerTxs.reduce((acc, t) => acc + t.debit, 0);
   const totalCredit = ledgerTxs.reduce((acc, t) => acc + t.credit, 0);
@@ -85,6 +90,18 @@ export const ClientLedgersView: React.FC<ClientLedgersViewProps> = ({
             <span className="text-xs font-bold text-cream-500 uppercase tracking-wider block">
               Client Accounts ({customers.length})
             </span>
+
+            <div className="flex gap-1 bg-cream-100 p-1 rounded-lg text-[11px]">
+              {(['ALL', 'B2B', 'B2C'] as const).map(seg => (
+                <button
+                  key={seg}
+                  onClick={() => setSegmentFilter(seg)}
+                  className={`flex-1 py-1 rounded font-bold ${segmentFilter === seg ? 'bg-white text-cream-950 shadow-sm' : 'text-cream-600'}`}
+                >
+                  {seg}
+                </button>
+              ))}
+            </div>
 
             <div className="relative">
               <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-cream-400" />
@@ -172,6 +189,15 @@ export const ClientLedgersView: React.FC<ClientLedgersViewProps> = ({
                   onChange={(e) => setToDate(e.target.value)}
                   className="px-2.5 py-1 bg-cream-50 border border-cream-200 rounded-lg text-cream-900 font-medium"
                 />
+                <label className="ml-2 flex items-center gap-1.5 text-cream-600 font-semibold cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={includeUnapproved}
+                    onChange={(e) => setIncludeUnapproved(e.target.checked)}
+                    className="rounded border-cream-300"
+                  />
+                  <span>Include unapproved</span>
+                </label>
               </div>
 
               <div className="text-right">

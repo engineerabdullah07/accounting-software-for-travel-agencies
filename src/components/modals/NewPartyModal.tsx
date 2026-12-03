@@ -13,11 +13,14 @@ export const NewPartyModal: React.FC<NewPartyModalProps> = ({ isOpen, onClose, d
   const { addParty } = useAccounting();
 
   const [type, setType] = useState<PartyType>(defaultType);
+  const [segment, setSegment] = useState<'B2C' | 'B2B'>('B2C');
   const [name, setName] = useState('');
   const [companyName, setCompanyName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [address, setAddress] = useState('');
+  const [cnic, setCnic] = useState('');
+  const [ntn, setNtn] = useState('');
   const [creditLimit, setCreditLimit] = useState<number>(300000);
   const [creditDays, setCreditDays] = useState<number>(15);
   const [openingBalance, setOpeningBalance] = useState<number>(0);
@@ -30,11 +33,14 @@ export const NewPartyModal: React.FC<NewPartyModalProps> = ({ isOpen, onClose, d
 
     addParty({
       type,
+      segment: type === 'SUPPLIER' ? 'SUPPLIER' : segment,
       name,
       companyName,
       phone,
       email,
       address,
+      cnic,
+      ntn,
       creditLimit: type === 'CUSTOMER' ? Number(creditLimit) : undefined,
       creditDays: type === 'CUSTOMER' ? Number(creditDays) : undefined,
       openingBalance: Number(openingBalance)
@@ -86,6 +92,13 @@ export const NewPartyModal: React.FC<NewPartyModalProps> = ({ isOpen, onClose, d
               Supplier (Airline/Vendor)
             </button>
           </div>
+
+          {type === 'CUSTOMER' && (
+            <div className="grid grid-cols-2 gap-2 p-1 bg-cream-50 border border-cream-200 rounded-xl font-bold">
+              <button type="button" onClick={() => setSegment('B2C')} className={`py-1 rounded-lg ${segment === 'B2C' ? 'bg-cream-900 text-gold-300' : 'text-cream-600'}`}>B2C Direct Client</button>
+              <button type="button" onClick={() => setSegment('B2B')} className={`py-1 rounded-lg ${segment === 'B2B' ? 'bg-cream-900 text-gold-300' : 'text-cream-600'}`}>B2B Sub-Agent / Corporate</button>
+            </div>
+          )}
 
           <div>
             <label className="text-cream-600 font-semibold block mb-1">

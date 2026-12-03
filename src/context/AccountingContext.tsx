@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import {
   Account,
   Party,
@@ -6,15 +6,21 @@ import {
   SupplierBill,
   Voucher,
   LedgerTransaction,
-  AgencyProfile
+  AgencyProfile,
+  AuthUser,
+  Branch,
+  PackageItem,
+  Booking,
+  Pilgrim,
+  AirTicket,
+  Lead,
+  Employee,
+  AttendanceRecord,
+  AppNotification,
+  ActivityLog,
+  UserPermissions,
 } from '../types';
-import {
-  initialChartOfAccounts,
-  initialParties,
-  initialSalesInvoices,
-  initialSupplierBills,
-  initialVouchers
-} from '../data/mockData';
+import { apiRequest, getAuthToken, setAuthToken } from '../api/client';
 import { getDeviceFingerprint } from '../utils/fingerprint';
 
 interface Toast {
@@ -25,45 +31,92 @@ interface Toast {
 }
 
 interface AccountingContextType {
+  // Auth & Branch
+  currentUser: AuthUser | null;
+  isAuthLoading: boolean;
+  login: (username: string, password: string) => Promise<boolean>;
+  logout: () => void;
+  hasPerm: (perm: keyof UserPermissions) => boolean;
+  branches: Branch[];
+  activeBranchId: string;
+  setActiveBranchId: (id: string) => void;
+  users: AuthUser[];
+
+  // Core Data
   accounts: Account[];
   parties: Party[];
+  packages: PackageItem[];
+  bookings: Booking[];
+  pilgrims: Pilgrim[];
+  airTickets: AirTicket[];
   salesInvoices: SaleInvoice[];
   supplierBills: SupplierBill[];
   vouchers: Voucher[];
-  
+  leads: Lead[];
+  employees: Employee[];
+  attendance: AttendanceRecord[];
+  notifications: AppNotification[];
+  activityLogs: ActivityLog[];
+
+  // Agency & Lock
   agencyProfile: AgencyProfile;
   deviceFingerprint: string;
   isLocked: boolean;
   unlockApp: (pin: string) => boolean;
   lockApp: () => void;
-  updateAgencyProfile: (profile: Partial<AgencyProfile>) => void;
-  clearDataForNewAgency: (agencyName: string, pin: string) => void;
+  updateAgencyProfile: (profile: Partial<AgencyProfile>) => Promise<void>;
+  clearDataForNewAgency: (agencyName: string, pin: string) => Promise<void>;
 
+  // Currency & Formatting
   activeCurrency: string;
   currencySymbol: string;
   setActiveCurrency: (curr: string) => void;
   formatMoney: (amount: number) => string;
-  
+
+  // UI Feedback
   isOperating: boolean;
   operationStatusText: string;
   operationProgress: number;
   toasts: Toast[];
   showToast: (title: string, message: string, type?: Toast['type']) => void;
   dismissToast: (id: string) => void;
+  refreshAll: () => Promise<void>;
 
-  // Real Accounting Actions
+  // Accounting Mutations
   addSaleInvoice: (invoice: Omit<SaleInvoice, 'id' | 'invoiceNumber' | 'totalCost' | 'totalSale' | 'totalProfit' | 'balanceDue' | 'status'>) => Promise<SaleInvoice>;
   addSupplierBill: (bill: Omit<SupplierBill, 'id' | 'billNumber' | 'balanceDue' | 'status'>) => Promise<SupplierBill>;
-  addVoucher: (voucher: Omit<Voucher, 'id' | 'voucherNumber'>) => Promise<Voucher>;
-  addParty: (party: Omit<Party, 'id' | 'currentBalance'>) => void;
-  addAccount: (account: Omit<Account, 'id' | 'balance'>) => void;
-  
-  // Ledger generation helpers
-  getPartyLedger: (partyId: string, fromDate?: string, toDate?: string) => LedgerTransaction[];
-  getAccountLedger: (accountId: string, fromDate?: string, toDate?: string) => LedgerTransaction[];
+  addVoucher: (voucher: Omit<Voucher, 'id' | 'voucherNumber'> & { requireApproval?: boolean }) => Promise<Voucher>;
+  approveVoucher: (id: string) => Promise<void>;
+  approveVouchersBulk: (ids: string[]) => Promise<void>;
+  addParty: (party: Omit<Party, 'id' | 'currentBalance' | 'segment'> & { segment?: Party['segment'] }) => Promise<void>;
+  addAccount: (account: Omit<Account, 'id' | 'balance'>) => Promise<void>;
+
+  // Travel & CRM & HR & Admin Mutations
+  createBooking: (payload: any) => Promise<Booking>;
+  updateBooking: (id: string, payload: Partial<Booking>) => Promise<void>;
+  addPilgrim: (payload: Partial<Pilgrim> & { bookingId: string; fullName: string }) => Promise<void>;
+  updatePilgrim: (id: string, payload: Partial<Pilgrim>) => Promise<void>;
+  createTicket: (payload: any) => Promise<AirTicket>;
+  updateTicket: (id: string, payload: Partial<AirTicket>) => Promise<void>;
+  createPackage: (payload: Omit<PackageItem, 'id'>) => Promise<void>;
+  updatePackage: (id: string, payload: Partial<PackageItem>) => Promise<void>;
+  createLead: (payload: any) => Promise<void>;
+  updateLead: (id: string, payload: any) => Promise<void>;
+  createEmployee: (payload: any) => Promise<void>;
+  payEmployeeSalary: (employeeId: string, amount?: number, payFromAccountId?: string) => Promise<void>;
+  markAttendance: (payload: { employeeId: string; date: string; status: string; checkIn?: string; checkOut?: string; notes?: string }) => Promise<void>;
+  createBranch: (payload: { code: string; name: string; city: string; phone: string; address: string }) => Promise<void>;
+  createUser: (payload: { username: string; fullName: string; role: string; branchId: string | null; password: string }) => Promise<void>;
+  updateUserRights: (id: string, payload: { role?: string; branchId?: string | null; permissions?: UserPermissions; isActive?: boolean }) => Promise<void>;
+  markAllNotificationsRead: () => Promise<void>;
+  markNotificationRead: (id: string) => Promise<void>;
+
+  // Ledger & Report Helpers
+  getPartyLedger: (partyId: string, fromDate?: string, toDate?: string, includeUnapproved?: boolean) => LedgerTransaction[];
+  getAccountLedger: (accountId: string, fromDate?: string, toDate?: string, includeUnapproved?: boolean) => LedgerTransaction[];
   getDayBook: (date: string) => Array<{ time: string; voucherNo: string; type: string; narration: string; debit: number; credit: number }>;
-  
-  // Data maintenance
+
+  // Maintenance
   resetToSampleData: () => void;
   exportDatabaseJSON: () => void;
   importDatabaseJSON: (jsonStr: string) => boolean;
@@ -72,306 +125,446 @@ interface AccountingContextType {
 const AccountingContext = createContext<AccountingContextType | undefined>(undefined);
 
 export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [accounts, setAccounts] = useState<Account[]>(() => {
-    const saved = localStorage.getItem('ta_accounts');
-    return saved ? JSON.parse(saved) : initialChartOfAccounts;
-  });
-
-  const [parties, setParties] = useState<Party[]>(() => {
-    const saved = localStorage.getItem('ta_parties');
-    return saved ? JSON.parse(saved) : initialParties;
-  });
-
-  const [salesInvoices, setSalesInvoices] = useState<SaleInvoice[]>(() => {
-    const saved = localStorage.getItem('ta_invoices');
-    return saved ? JSON.parse(saved) : initialSalesInvoices;
-  });
-
-  const [supplierBills, setSupplierBills] = useState<SupplierBill[]>(() => {
-    const saved = localStorage.getItem('ta_bills');
-    return saved ? JSON.parse(saved) : initialSupplierBills;
-  });
-
-  const [vouchers, setVouchers] = useState<Voucher[]>(() => {
-    const saved = localStorage.getItem('ta_vouchers');
-    return saved ? JSON.parse(saved) : initialVouchers;
-  });
-
   const deviceFingerprint = getDeviceFingerprint();
 
-  const [agencyProfile, setAgencyProfile] = useState<AgencyProfile>(() => {
-    const saved = localStorage.getItem('ta_agency_profile');
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        if (parsed.agencyName === 'Al-Haramain Travels & Tours') {
-          return {
-            ...parsed,
-            agencyName: 'My Travel Agency',
-            tagline: 'Complete Travel & Tourism Accounting',
-            licenseNo: 'IATA-LIC-001',
-            email: 'accounts@travelagency.com',
-            isConfigured: false,
-            deviceFingerprint
-          };
-        }
-        return { ...parsed, deviceFingerprint };
-      } catch (e) {}
-    }
-    return {
-      agencyName: 'My Travel Agency',
-      tagline: 'Complete Travel & Tourism Accounting',
-      licenseNo: 'IATA-LIC-001',
-      phone: '+92 300 0000000',
-      email: 'accounts@travelagency.com',
-      address: 'Office #1, Commercial Area',
-      pinCode: '1234',
-      isLockEnabled: true,
-      deviceFingerprint,
-      createdAt: new Date().toISOString(),
-      isConfigured: false
-    };
+  const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
+  const [isAuthLoading, setIsAuthLoading] = useState<boolean>(true);
+  const [branches, setBranches] = useState<Branch[]>([]);
+  const [activeBranchId, setActiveBranchId] = useState<string>('ALL');
+  const [users, setUsers] = useState<AuthUser[]>([]);
+
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [parties, setParties] = useState<Party[]>([]);
+  const [packages, setPackages] = useState<PackageItem[]>([]);
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [pilgrims, setPilgrims] = useState<Pilgrim[]>([]);
+  const [airTickets, setAirTickets] = useState<AirTicket[]>([]);
+  const [salesInvoices, setSalesInvoices] = useState<SaleInvoice[]>([]);
+  const [supplierBills, setSupplierBills] = useState<SupplierBill[]>([]);
+  const [vouchers, setVouchers] = useState<Voucher[]>([]);
+  const [leads, setLeads] = useState<Lead[]>([]);
+  const [employees, setEmployees] = useState<Employee[]>([]);
+  const [attendance, setAttendance] = useState<AttendanceRecord[]>([]);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const [activityLogs, setActivityLogs] = useState<ActivityLog[]>([]);
+
+  const [agencyProfile, setAgencyProfile] = useState<AgencyProfile>({
+    agencyName: 'My Travel Agency',
+    tagline: 'Complete Travel & Tourism Accounting',
+    licenseNo: 'IATA-LIC-001',
+    phone: '+92 300 0000000',
+    email: 'accounts@travelagency.com',
+    address: 'Office #1, Commercial Area',
+    pinCode: '1234',
+    isLockEnabled: false,
+    deviceFingerprint,
+    createdAt: new Date().toISOString(),
   });
 
-  const [isLocked, setIsLocked] = useState<boolean>(() => {
-    const savedProfile = localStorage.getItem('ta_agency_profile');
-    const isLockOn = savedProfile ? JSON.parse(savedProfile).isLockEnabled : true;
-    if (!isLockOn) return false;
-    const sessionUnlocked = sessionStorage.getItem('ta_session_unlocked');
-    return sessionUnlocked !== 'true';
-  });
-
+  const [isLocked, setIsLocked] = useState<boolean>(false);
   const [activeCurrency, setActiveCurrency] = useState<string>('PKR');
-  const currencySymbol = activeCurrency === 'USD' ? '$' : activeCurrency === 'SAR' ? '﷼' : activeCurrency === 'AED' ? 'AED' : 'Rs';
+  const currencySymbol = activeCurrency === 'USD' ? '$' : activeCurrency === 'SAR' ? 'SAR' : activeCurrency === 'AED' ? 'AED' : 'Rs';
 
-  // Creamy loading bar & toasts
   const [isOperating, setIsOperating] = useState(false);
   const [operationStatusText, setOperationStatusText] = useState('');
   const [operationProgress, setOperationProgress] = useState(0);
   const [toasts, setToasts] = useState<Toast[]>([]);
 
-  useEffect(() => {
-    localStorage.setItem('ta_accounts', JSON.stringify(accounts));
-    localStorage.setItem('ta_parties', JSON.stringify(parties));
-    localStorage.setItem('ta_invoices', JSON.stringify(salesInvoices));
-    localStorage.setItem('ta_bills', JSON.stringify(supplierBills));
-    localStorage.setItem('ta_vouchers', JSON.stringify(vouchers));
-    localStorage.setItem('ta_agency_profile', JSON.stringify(agencyProfile));
-  }, [accounts, parties, salesInvoices, supplierBills, vouchers, agencyProfile]);
+  const dismissToast = useCallback((id: string) => {
+    setToasts(prev => prev.filter(t => t.id !== id));
+  }, []);
 
-  const unlockApp = (pin: string): boolean => {
-    if (pin.trim() === (agencyProfile.pinCode || '1234')) {
-      setIsLocked(false);
-      sessionStorage.setItem('ta_session_unlocked', 'true');
-      showToast('Vault Unlocked', `Welcome to ${agencyProfile.agencyName} Accounts.`, 'success');
+  const showToast = useCallback((title: string, message: string, type: Toast['type'] = 'success') => {
+    const id = Math.random().toString(36).substring(2, 9);
+    setToasts(prev => [...prev, { id, title, message, type }]);
+    setTimeout(() => dismissToast(id), 4000);
+  }, [dismissToast]);
+
+  const withProgress = async <T,>(label: string, fn: () => Promise<T>): Promise<T> => {
+    setIsOperating(true);
+    setOperationStatusText(label);
+    setOperationProgress(35);
+    try {
+      const res = await fn();
+      setOperationProgress(100);
+      return res;
+    } finally {
+      setTimeout(() => {
+        setIsOperating(false);
+        setOperationProgress(0);
+        setOperationStatusText('');
+      }, 220);
+    }
+  };
+
+  const refreshAll = useCallback(async (branchOverride?: string) => {
+    const token = getAuthToken();
+    if (!token) return;
+    const branchParam = branchOverride ?? activeBranchId;
+    const data = await apiRequest(`/api/bootstrap?branchId=${encodeURIComponent(branchParam)}`);
+    setBranches(data.branches || []);
+    setAccounts(data.accounts || []);
+    setParties(data.parties || []);
+    setPackages(data.packages || []);
+    setBookings(data.bookings || []);
+    setPilgrims(data.pilgrims || []);
+    setAirTickets(data.airTickets || []);
+    setSalesInvoices(data.salesInvoices || []);
+    setSupplierBills(data.supplierBills || []);
+    setVouchers(data.vouchers || []);
+    setLeads(data.leads || []);
+    setEmployees(data.employees || []);
+    setAttendance(data.attendance || []);
+    setNotifications(data.notifications || []);
+    setActivityLogs(data.activityLogs || []);
+    setUsers(data.users || []);
+    if (data.agencyProfile) {
+      setAgencyProfile({ ...data.agencyProfile, deviceFingerprint, createdAt: new Date().toISOString() });
+    }
+  }, [activeBranchId, deviceFingerprint]);
+
+  // Initial auth restore
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      const token = getAuthToken();
+      if (!token) {
+        if (mounted) setIsAuthLoading(false);
+        return;
+      }
+      try {
+        const me = await apiRequest<{ user: AuthUser }>('/api/auth/me');
+        if (!mounted) return;
+        setCurrentUser(me.user);
+        const initialBranch = me.user.branchId || 'ALL';
+        setActiveBranchId(initialBranch);
+        await refreshAll(initialBranch);
+      } catch {
+        setAuthToken(null);
+      } finally {
+        if (mounted) setIsAuthLoading(false);
+      }
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  // Re-fetch when branch switcher changes
+  useEffect(() => {
+    if (currentUser) {
+      refreshAll(activeBranchId).catch(() => {});
+    }
+  }, [activeBranchId, currentUser?.id]);
+
+  // Poll notifications every 30s while signed in
+  useEffect(() => {
+    if (!currentUser) return;
+    const timer = setInterval(() => {
+      refreshAll().catch(() => {});
+    }, 30000);
+    return () => clearInterval(timer);
+  }, [currentUser, refreshAll]);
+
+  const login = async (username: string, password: string): Promise<boolean> => {
+    try {
+      const data = await withProgress('Authenticating TravelLedger Workspace...', () =>
+        apiRequest<{ token: string; user: AuthUser }>('/api/auth/login', {
+          method: 'POST',
+          body: JSON.stringify({ username, password }),
+        })
+      );
+      setAuthToken(data.token);
+      const initialBranch = data.user.branchId || 'ALL';
+      setActiveBranchId(initialBranch);
+      await refreshAll(initialBranch);
+      setCurrentUser(data.user);
+      showToast('Welcome Back', `Signed in as ${data.user.fullName} (${data.user.role}).`, 'success');
       return true;
-    } else {
-      showToast('Access Denied', 'Ghalat PIN code! Please enter correct 4-digit security PIN.', 'error');
+    } catch (err: any) {
+      showToast('Sign In Failed', err?.message || 'Invalid credentials', 'error');
       return false;
     }
   };
 
-  const lockApp = () => {
-    sessionStorage.removeItem('ta_session_unlocked');
-    setIsLocked(true);
-    showToast('Vault Locked', 'Agency accounts have been locked for security.', 'info');
-  };
-
-  const updateAgencyProfile = (profileUpdate: Partial<AgencyProfile>) => {
-    setAgencyProfile(prev => ({ ...prev, ...profileUpdate }));
-    showToast('Agency Profile Updated', 'Settings saved to your local device vault.', 'success');
-  };
-
-  const clearDataForNewAgency = (newAgencyName: string, newPin: string) => {
-    setSalesInvoices([]);
-    setSupplierBills([]);
-    setVouchers([]);
-    setParties([]);
-    setAccounts(initialChartOfAccounts.map(a => ({ ...a, balance: 0 })));
-    setAgencyProfile(prev => ({
-      ...prev,
-      agencyName: newAgencyName.trim() || 'My Travel Agency',
-      pinCode: newPin.trim() || '1234',
-      tagline: 'Complete Travel & Tourism Accounting',
-      licenseNo: 'LIC-' + Math.floor(100000 + Math.random() * 900000),
-      createdAt: new Date().toISOString()
-    }));
-    sessionStorage.setItem('ta_session_unlocked', 'true');
+  const logout = () => {
+    setAuthToken(null);
+    setCurrentUser(null);
     setIsLocked(false);
-    showToast('New Agency Initialized', `100% Clean Workspace for ${newAgencyName} created!`, 'success');
+    showToast('Signed Out', 'You have safely signed out of TravelLedger ERP.', 'info');
   };
 
-  const showToast = (title: string, message: string, type: Toast['type'] = 'success') => {
-    const id = Math.random().toString(36).substring(2, 9);
-    setToasts(prev => [...prev, { id, title, message, type }]);
-    setTimeout(() => dismissToast(id), 4000);
+  const hasPerm = (perm: keyof UserPermissions): boolean => {
+    if (!currentUser) return false;
+    if (currentUser.role === 'ADMIN') return true;
+    return Boolean(currentUser.permissions?.[perm]);
   };
 
-  const dismissToast = (id: string) => {
-    setToasts(prev => prev.filter(t => t.id !== id));
+  const unlockApp = (pin: string): boolean => {
+    if (pin.trim() === (agencyProfile.pinCode || '1234')) {
+      setIsLocked(false);
+      showToast('Screen Unlocked', `Welcome back to ${agencyProfile.agencyName}.`, 'success');
+      return true;
+    }
+    showToast('Incorrect PIN', 'Please enter the 4-digit security PIN.', 'error');
+    return false;
+  };
+
+  const lockApp = () => {
+    setIsLocked(true);
+    showToast('Screen Locked', 'Workspace locked. Enter PIN to resume.', 'info');
+  };
+
+  const updateAgencyProfile = async (profileUpdate: Partial<AgencyProfile>) => {
+    await withProgress('Saving Agency Settings...', () =>
+      apiRequest('/api/settings', { method: 'PATCH', body: JSON.stringify(profileUpdate) })
+    );
+    await refreshAll();
+    showToast('Settings Saved', 'Agency configuration saved successfully.', 'success');
+  };
+
+  const clearDataForNewAgency = async (newAgencyName: string, newPin: string) => {
+    await withProgress('Initializing Clean Agency Database...', () =>
+      apiRequest('/api/data/reset-agency', {
+        method: 'POST',
+        body: JSON.stringify({ agencyName: newAgencyName, pinCode: newPin }),
+      })
+    );
+    await refreshAll();
+    showToast('Workspace Reset', `Fresh ledger created for ${newAgencyName}.`, 'success');
   };
 
   const formatMoney = (amount: number): string => {
-    return `${currencySymbol} ${amount.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
+    return `${currencySymbol} ${Number(amount || 0).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
   };
 
-  const runSimulatedProgress = async (text: string, durationMs: number = 600): Promise<void> => {
-    setIsOperating(true);
-    setOperationStatusText(text);
-    setOperationProgress(25);
-    await new Promise(r => setTimeout(r, durationMs * 0.4));
-    setOperationProgress(75);
-    await new Promise(r => setTimeout(r, durationMs * 0.4));
-    setOperationProgress(100);
-    setTimeout(() => {
-      setIsOperating(false);
-      setOperationProgress(0);
-      setOperationStatusText('');
-    }, 200);
+  // ==================== MUTATIONS ====================
+  const addSaleInvoice: AccountingContextType['addSaleInvoice'] = async (data) => {
+    const res = await withProgress('Posting Sales Invoice & Updating Ledgers...', () =>
+      apiRequest('/api/sales-invoices', {
+        method: 'POST',
+        body: JSON.stringify({ ...data, branchId: activeBranchId === 'ALL' ? 'br-ho' : activeBranchId }),
+      })
+    );
+    await refreshAll();
+    showToast('Invoice Posted', `${res.invoice.invoiceNumber} saved to database.`);
+    return res.invoice;
   };
 
-  // Add Sale Invoice (Air Ticket, Hotel, Umrah, Visa)
-  const addSaleInvoice = async (data: Omit<SaleInvoice, 'id' | 'invoiceNumber' | 'totalCost' | 'totalSale' | 'totalProfit' | 'balanceDue' | 'status'>): Promise<SaleInvoice> => {
-    await runSimulatedProgress('Posting Travel Sales Invoice & Updating General Ledgers...', 650);
-
-    const totalSale = data.items.reduce((acc, it) => acc + it.salePrice, 0);
-    const totalCost = data.items.reduce((acc, it) => acc + it.costPrice, 0);
-    const totalProfit = totalSale - totalCost;
-    const balanceDue = Math.max(0, totalSale - data.paidAmount);
-    const status: SaleInvoice['status'] = balanceDue <= 0 ? 'PAID' : data.paidAmount > 0 ? 'PARTIAL' : 'UNPAID';
-
-    const invoiceNumber = `INV-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`;
-    const newInvoice: SaleInvoice = {
-      ...data,
-      id: `inv-${Date.now()}`,
-      invoiceNumber,
-      totalSale,
-      totalCost,
-      totalProfit,
-      balanceDue,
-      status
-    };
-
-    setSalesInvoices(prev => [newInvoice, ...prev]);
-
-    // Update Customer Balance (Receivable increased by balanceDue)
-    if (balanceDue > 0) {
-      setParties(prev => prev.map(p => p.id === data.customerId ? { ...p, currentBalance: p.currentBalance + balanceDue } : p));
-    }
-
-    // Update Suppliers Payables (Cost owed to suppliers)
-    data.items.forEach(item => {
-      if (item.supplierId && item.costPrice > 0) {
-        setParties(prev => prev.map(p => p.id === item.supplierId ? { ...p, currentBalance: p.currentBalance + item.costPrice } : p));
-      }
-    });
-
-    // Update Account Balances
-    setAccounts(prev => prev.map(acc => {
-      if (acc.code === '1100') return { ...acc, balance: acc.balance + balanceDue }; // Receivables
-      if (acc.code === '2010') return { ...acc, balance: acc.balance + totalCost }; // Payables
-      if (acc.code === '4010') return { ...acc, balance: acc.balance + totalProfit }; // Revenue / Profit
-      if (data.paidAmount > 0 && acc.id === (data.depositAccountId || 'acc-1010')) {
-        return { ...acc, balance: acc.balance + data.paidAmount };
-      }
-      return acc;
-    }));
-
-    showToast('Sales Invoice Created', `Invoice ${invoiceNumber} created. Customer ledger and supplier accounts updated.`);
-    return newInvoice;
+  const addSupplierBill: AccountingContextType['addSupplierBill'] = async (data) => {
+    const res = await withProgress('Logging Supplier Bill...', () =>
+      apiRequest('/api/supplier-bills', {
+        method: 'POST',
+        body: JSON.stringify({ ...data, branchId: activeBranchId === 'ALL' ? 'br-ho' : activeBranchId }),
+      })
+    );
+    await refreshAll();
+    showToast('Bill Logged', `${res.bill.billNumber} recorded for ${data.supplierName}.`);
+    return res.bill;
   };
 
-  // Add Supplier Bill (BSP Statement / Consolidator Bill)
-  const addSupplierBill = async (data: Omit<SupplierBill, 'id' | 'billNumber' | 'balanceDue' | 'status'>): Promise<SupplierBill> => {
-    await runSimulatedProgress(`Logging Supplier Bill for ${data.supplierName}...`, 500);
-
-    const balanceDue = Math.max(0, data.amount - data.paidAmount);
-    const billNumber = `BILL-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`;
-    const newBill: SupplierBill = {
-      ...data,
-      id: `bill-${Date.now()}`,
-      billNumber,
-      balanceDue,
-      status: balanceDue <= 0 ? 'PAID' : data.paidAmount > 0 ? 'PARTIAL' : 'UNPAID'
-    };
-
-    setSupplierBills(prev => [newBill, ...prev]);
-
-    // Update Supplier Balance (We owe supplier more)
-    setParties(prev => prev.map(p => p.id === data.supplierId ? { ...p, currentBalance: p.currentBalance + balanceDue } : p));
-    
-    // Update Accounts Payable GL
-    setAccounts(prev => prev.map(a => a.code === '2010' ? { ...a, balance: a.balance + balanceDue } : a));
-
-    showToast('Supplier Bill Logged', `Bill ${billNumber} recorded for ${data.supplierName}.`);
-    return newBill;
+  const addVoucher: AccountingContextType['addVoucher'] = async (data) => {
+    const res = await withProgress(`Saving ${data.type} Voucher...`, () =>
+      apiRequest('/api/vouchers', {
+        method: 'POST',
+        body: JSON.stringify({ ...data, branchId: activeBranchId === 'ALL' ? 'br-ho' : activeBranchId }),
+      })
+    );
+    await refreshAll();
+    showToast(
+      res.voucher.approvalStatus === 'PENDING' ? 'Queued for Approval' : 'Voucher Posted',
+      `${res.voucher.voucherNumber} (${formatMoney(res.voucher.amount)}) ${res.voucher.approvalStatus.toLowerCase()}.`
+    );
+    return res.voucher;
   };
 
-  // Add Voucher (RV, PV, JV, CN, DN)
-  const addVoucher = async (data: Omit<Voucher, 'id' | 'voucherNumber'>): Promise<Voucher> => {
-    await runSimulatedProgress(`Posting ${data.type} Voucher...`, 550);
-
-    const voucherNumber = `${data.type}-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`;
-    const newVoucher: Voucher = {
-      ...data,
-      id: `vch-${Date.now()}`,
-      voucherNumber
-    };
-
-    setVouchers(prev => [newVoucher, ...prev]);
-
-    // 1. If RV (Receipt from Client): reduce Customer's receivable balance
-    if (data.type === 'RV' && data.partyId) {
-      setParties(prev => prev.map(p => p.id === data.partyId ? { ...p, currentBalance: Math.max(0, p.currentBalance - data.amount) } : p));
-    }
-
-    // 2. If PV (Payment to Supplier): reduce Supplier's payable balance
-    if (data.type === 'PV' && data.partyId) {
-      setParties(prev => prev.map(p => p.id === data.partyId ? { ...p, currentBalance: Math.max(0, p.currentBalance - data.amount) } : p));
-    }
-
-    // 3. Update Chart of Accounts balances (Debit increases Debit accounts, Credit increases Credit accounts)
-    setAccounts(prev => prev.map(acc => {
-      let b = acc.balance;
-      // Debit leg
-      if (acc.id === data.debitAccountId) {
-        if (acc.category === 'ASSET' || acc.category === 'EXPENSE') b += data.amount;
-        else b -= data.amount;
-      }
-      // Credit leg
-      if (acc.id === data.creditAccountId) {
-        if (acc.category === 'LIABILITY' || acc.category === 'INCOME' || acc.category === 'EQUITY') b += data.amount;
-        else b -= data.amount;
-      }
-      return { ...acc, balance: b };
-    }));
-
-    showToast('Voucher Posted', `${data.type} Voucher ${voucherNumber} of ${formatMoney(data.amount)} posted to general ledger.`);
-    return newVoucher;
+  const approveVoucher = async (id: string) => {
+    await withProgress('Approving & Posting Voucher...', () =>
+      apiRequest(`/api/vouchers/${id}/approve`, { method: 'POST' })
+    );
+    await refreshAll();
+    showToast('Voucher Approved', 'Ledger and party balances updated.');
   };
 
-  const addParty = (data: Omit<Party, 'id' | 'currentBalance'>) => {
-    const newParty: Party = {
-      ...data,
-      id: `pty-${Date.now()}`,
-      currentBalance: data.openingBalance || 0
-    };
-    setParties(prev => [...prev, newParty]);
-    showToast(`${data.type === 'CUSTOMER' ? 'Client' : 'Supplier'} Created`, `${data.name} added to khata list.`);
+  const approveVouchersBulk = async (ids: string[]) => {
+    const res = await withProgress(`Approving ${ids.length} Vouchers...`, () =>
+      apiRequest('/api/vouchers/approve-bulk', { method: 'POST', body: JSON.stringify({ ids }) })
+    );
+    await refreshAll();
+    showToast('Bulk Approval Complete', `${res.approvedCount} voucher(s) approved and posted.`);
   };
 
-  const addAccount = (data: Omit<Account, 'id' | 'balance'>) => {
-    const newAccount: Account = {
-      ...data,
-      id: `acc-${Date.now()}`,
-      balance: 0
-    };
-    setAccounts(prev => [...prev, newAccount]);
-    showToast('Account Added', `${data.code} - ${data.name} created in Chart of Accounts.`);
+  const addParty: AccountingContextType['addParty'] = async (party) => {
+    await withProgress(`Adding ${party.type}...`, () =>
+      apiRequest('/api/parties', {
+        method: 'POST',
+        body: JSON.stringify({ ...party, branchId: activeBranchId === 'ALL' ? 'br-ho' : activeBranchId }),
+      })
+    );
+    await refreshAll();
+    showToast('Party Saved', `${party.name} added to directory.`);
   };
 
-  // Generate Party Ledger (Khata / Statement of Accounts)
-  const getPartyLedger = (partyId: string, fromDate?: string, toDate?: string): LedgerTransaction[] => {
+  const addAccount: AccountingContextType['addAccount'] = async (account) => {
+    await withProgress('Adding GL Account...', () =>
+      apiRequest('/api/accounts', { method: 'POST', body: JSON.stringify(account) })
+    );
+    await refreshAll();
+    showToast('Account Created', `${account.code} - ${account.name} added to COA.`);
+  };
+
+  const createBooking = async (payload: any): Promise<Booking> => {
+    const res = await withProgress('Creating Travel Booking & Travellers...', () =>
+      apiRequest('/api/bookings', {
+        method: 'POST',
+        body: JSON.stringify({ ...payload, branchId: payload.branchId || (activeBranchId === 'ALL' ? 'br-ho' : activeBranchId) }),
+      })
+    );
+    await refreshAll();
+    showToast('Booking Created', `${res.booking.bookingNumber} confirmed for ${res.booking.customerName}.`);
+    return res.booking;
+  };
+
+  const updateBooking = async (id: string, payload: Partial<Booking>) => {
+    await withProgress('Updating Booking...', () =>
+      apiRequest(`/api/bookings/${id}`, { method: 'PATCH', body: JSON.stringify(payload) })
+    );
+    await refreshAll();
+    showToast('Booking Updated', 'Booking details saved.');
+  };
+
+  const addPilgrim = async (payload: Partial<Pilgrim> & { bookingId: string; fullName: string }) => {
+    await withProgress('Adding Pilgrim...', () =>
+      apiRequest('/api/pilgrims', { method: 'POST', body: JSON.stringify(payload) })
+    );
+    await refreshAll();
+    showToast('Pilgrim Added', `${payload.fullName} added to booking.`);
+  };
+
+  const updatePilgrim = async (id: string, payload: Partial<Pilgrim>) => {
+    await withProgress('Updating Pilgrim / Visa Status...', () =>
+      apiRequest(`/api/pilgrims/${id}`, { method: 'PATCH', body: JSON.stringify(payload) })
+    );
+    await refreshAll();
+    showToast('Pilgrim Updated', 'Pilgrim & visa status saved.');
+  };
+
+  const createTicket = async (payload: any): Promise<AirTicket> => {
+    const res = await withProgress('Issuing / Logging Air Ticket...', () =>
+      apiRequest('/api/tickets', {
+        method: 'POST',
+        body: JSON.stringify({ ...payload, branchId: payload.branchId || (activeBranchId === 'ALL' ? 'br-ho' : activeBranchId) }),
+      })
+    );
+    await refreshAll();
+    showToast('Ticket Saved', `${res.ticket.ticketRef} (PNR: ${res.ticket.pnr}) saved.`);
+    return res.ticket;
+  };
+
+  const updateTicket = async (id: string, payload: Partial<AirTicket>) => {
+    await withProgress('Updating Ticket Status...', () =>
+      apiRequest(`/api/tickets/${id}`, { method: 'PATCH', body: JSON.stringify(payload) })
+    );
+    await refreshAll();
+    showToast('Ticket Updated', 'Ticket record updated.');
+  };
+
+  const createPackage = async (payload: Omit<PackageItem, 'id'>) => {
+    await withProgress('Creating Package...', () =>
+      apiRequest('/api/packages', { method: 'POST', body: JSON.stringify(payload) })
+    );
+    await refreshAll();
+    showToast('Package Created', `${payload.title} added to catalog.`);
+  };
+
+  const updatePackage = async (id: string, payload: Partial<PackageItem>) => {
+    await withProgress('Updating Package...', () =>
+      apiRequest(`/api/packages/${id}`, { method: 'PATCH', body: JSON.stringify(payload) })
+    );
+    await refreshAll();
+    showToast('Package Updated', 'Package settings updated.');
+  };
+
+  const createLead = async (payload: any) => {
+    await withProgress('Creating CRM Lead...', () =>
+      apiRequest('/api/leads', {
+        method: 'POST',
+        body: JSON.stringify({ ...payload, branchId: activeBranchId === 'ALL' ? 'br-ho' : activeBranchId }),
+      })
+    );
+    await refreshAll();
+    showToast('Lead Added', `${payload.name} added to CRM pipeline.`);
+  };
+
+  const updateLead = async (id: string, payload: any) => {
+    await withProgress('Updating Lead...', () =>
+      apiRequest(`/api/leads/${id}`, { method: 'PATCH', body: JSON.stringify(payload) })
+    );
+    await refreshAll();
+    showToast('Lead Updated', 'CRM stage & follow-up updated.');
+  };
+
+  const createEmployee = async (payload: any) => {
+    await withProgress('Adding Employee...', () =>
+      apiRequest('/api/employees', { method: 'POST', body: JSON.stringify(payload) })
+    );
+    await refreshAll();
+    showToast('Staff Added', `${payload.fullName} added to employee directory.`);
+  };
+
+  const payEmployeeSalary = async (employeeId: string, amount?: number, payFromAccountId?: string) => {
+    const res = await withProgress('Posting Salary Payment Voucher...', () =>
+      apiRequest(`/api/employees/${employeeId}/pay-salary`, {
+        method: 'POST',
+        body: JSON.stringify({ amount, payFromAccountId }),
+      })
+    );
+    await refreshAll();
+    showToast('Salary Paid', `Salary voucher ${res.voucherNumber} posted to accounts.`);
+  };
+
+  const markAttendance = async (payload: { employeeId: string; date: string; status: string; checkIn?: string; checkOut?: string; notes?: string }) => {
+    await apiRequest('/api/attendance', { method: 'POST', body: JSON.stringify(payload) });
+    await refreshAll();
+    showToast('Attendance Marked', `Updated attendance to ${payload.status}.`);
+  };
+
+  const createBranch = async (payload: { code: string; name: string; city: string; phone: string; address: string }) => {
+    await withProgress('Creating Branch & Cash Account...', () =>
+      apiRequest('/api/branches', { method: 'POST', body: JSON.stringify(payload) })
+    );
+    await refreshAll();
+    showToast('Branch Added', `${payload.name} (${payload.code}) + Cash Account created.`);
+  };
+
+  const createUser = async (payload: { username: string; fullName: string; role: string; branchId: string | null; password: string }) => {
+    await withProgress('Creating Staff Account...', () =>
+      apiRequest('/api/users', { method: 'POST', body: JSON.stringify(payload) })
+    );
+    await refreshAll();
+    showToast('User Created', `Account ${payload.username} created.`);
+  };
+
+  const updateUserRights = async (id: string, payload: { role?: string; branchId?: string | null; permissions?: UserPermissions; isActive?: boolean }) => {
+    await withProgress('Updating User Permissions...', () =>
+      apiRequest(`/api/users/${id}/rights`, { method: 'PATCH', body: JSON.stringify(payload) })
+    );
+    await refreshAll();
+    showToast('Permissions Updated', 'User access rights updated.');
+  };
+
+  const markAllNotificationsRead = async () => {
+    await apiRequest('/api/notifications/read-all', { method: 'POST' });
+    setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
+  };
+
+  const markNotificationRead = async (id: string) => {
+    await apiRequest(`/api/notifications/${id}/read`, { method: 'POST' });
+    setNotifications(prev => prev.map(n => (n.id === id ? { ...n, isRead: true } : n)));
+  };
+
+  // ==================== LEDGER HELPERS ====================
+  const getPartyLedger = (partyId: string, fromDate?: string, toDate?: string, includeUnapproved = false): LedgerTransaction[] => {
     const party = parties.find(p => p.id === partyId);
     if (!party) return [];
 
@@ -383,84 +576,68 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       particulars: string;
       debit: number;
       credit: number;
+      approvalStatus?: Voucher['approvalStatus'];
     }> = [];
 
-    // 1. Sales Invoices
-    salesInvoices.filter(inv => inv.customerId === partyId).forEach(inv => {
-      txs.push({
-        date: inv.date,
-        voucherNo: inv.invoiceNumber,
-        type: 'SALE_INVOICE',
-        particulars: inv.items.map(i => `${i.serviceType}: ${i.passengerName || i.description} (${i.sector || ''})`).join(' | '),
-        debit: inv.totalSale,
-        credit: 0
-      });
-      // If invoice had downpayment
-      if (inv.paidAmount > 0) {
-        txs.push({
-          date: inv.date,
-          voucherNo: `RCPT-${inv.invoiceNumber}`,
-          type: 'PAYMENT_RECEIVED',
-          particulars: `Advance / Part payment against ${inv.invoiceNumber}`,
-          debit: 0,
-          credit: inv.paidAmount
+    if (isCustomer) {
+      salesInvoices
+        .filter(inv => inv.customerId === partyId)
+        .forEach(inv => {
+          const itemDesc = inv.items.map(i => `${i.description}${i.pnr ? ` (PNR: ${i.pnr})` : ''}`).join(', ');
+          txs.push({ date: inv.date, voucherNo: inv.invoiceNumber, type: 'SALE_INVOICE', particulars: itemDesc, debit: inv.totalSale, credit: 0, approvalStatus: 'APPROVED' });
+          if (inv.paidAmount > 0) {
+            txs.push({ date: inv.date, voucherNo: `${inv.invoiceNumber}-RCPT`, type: 'RECEIPT', particulars: `Direct payment via ${inv.paymentType}`, debit: 0, credit: inv.paidAmount, approvalStatus: 'APPROVED' });
+          }
         });
-      }
-    });
 
-    // 2. Supplier Bills (If supplier)
-    supplierBills.filter(b => b.supplierId === partyId).forEach(b => {
-      txs.push({
-        date: b.date,
-        voucherNo: b.billNumber,
-        type: 'SUPPLIER_BILL',
-        particulars: b.description,
-        debit: 0,
-        credit: b.amount // We owe supplier credit
+      bookings
+        .filter(b => b.customerId === partyId && b.status !== 'CANCELLED')
+        .forEach(b => {
+          txs.push({
+            date: b.createdAt.split('T')[0],
+            voucherNo: b.bookingNumber,
+            type: 'BOOKING',
+            particulars: `${b.category} Booking: ${b.packageTitle || b.destination}`,
+            debit: b.totalAmount,
+            credit: 0,
+            approvalStatus: 'APPROVED',
+          });
+        });
+    } else {
+      salesInvoices.forEach(inv => {
+        inv.items.forEach(item => {
+          if (item.supplierId === partyId) {
+            txs.push({
+              date: inv.date,
+              voucherNo: inv.invoiceNumber,
+              type: 'SUPPLIER_PAYABLE',
+              particulars: `Ticket/Service: ${item.passengerName || item.description} (${item.pnr || ''})`,
+              debit: 0,
+              credit: item.costPrice,
+              approvalStatus: 'APPROVED',
+            });
+          }
+        });
       });
-    });
+      supplierBills
+        .filter(b => b.supplierId === partyId)
+        .forEach(b => {
+          txs.push({ date: b.date, voucherNo: b.billNumber, type: 'SUPPLIER_BILL', particulars: b.description, debit: 0, credit: b.amount, approvalStatus: 'APPROVED' });
+        });
+    }
 
-    // 3. Vouchers (RV, PV, JV, CN, DN)
-    vouchers.filter(v => v.partyId === partyId).forEach(v => {
-      if (isCustomer) {
-        if (v.type === 'RV') {
-          txs.push({
-            date: v.date,
-            voucherNo: v.voucherNumber,
-            type: 'RECEIPT_VOUCHER',
-            particulars: `${v.narration} (${v.paymentMethod} ${v.chequeOrRefNo ? 'Ref: ' + v.chequeOrRefNo : ''})`,
-            debit: 0,
-            credit: v.amount
-          });
-        } else if (v.type === 'CN') {
-          txs.push({
-            date: v.date,
-            voucherNo: v.voucherNumber,
-            type: 'CREDIT_NOTE',
-            particulars: `Credit Note / Refund / Discount: ${v.narration}`,
-            debit: 0,
-            credit: v.amount
-          });
-        }
-      } else {
-        // Supplier
-        if (v.type === 'PV') {
-          txs.push({
-            date: v.date,
-            voucherNo: v.voucherNumber,
-            type: 'PAYMENT_VOUCHER',
-            particulars: `${v.narration} (${v.paymentMethod} ${v.chequeOrRefNo ? 'Ref: ' + v.chequeOrRefNo : ''})`,
-            debit: v.amount, // Dr Supplier decreases payable
-            credit: 0
-          });
+    vouchers.forEach(v => {
+      if (!includeUnapproved && v.approvalStatus === 'PENDING') return;
+      if (v.partyId === partyId) {
+        if (isCustomer && (v.type === 'RV' || v.type === 'CRV' || v.type === 'BRV' || v.type === 'CN')) {
+          txs.push({ date: v.date, voucherNo: v.voucherNumber, type: v.type, particulars: `${v.narration} (${v.paymentMethod})`, debit: 0, credit: v.amount, approvalStatus: v.approvalStatus });
+        } else if (!isCustomer && (v.type === 'PV' || v.type === 'CPV' || v.type === 'BPV' || v.type === 'DN')) {
+          txs.push({ date: v.date, voucherNo: v.voucherNumber, type: v.type, particulars: `${v.narration} (${v.paymentMethod})`, debit: v.amount, credit: 0, approvalStatus: v.approvalStatus });
         }
       }
     });
 
-    // Sort chronologically
     txs.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-
-    // Filter by dates if specified
     const filteredTxs = txs.filter(t => {
       if (fromDate && t.date < fromDate) return false;
       if (toDate && t.date > toDate) return false;
@@ -469,126 +646,84 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
     let runningBal = party.openingBalance || 0;
     return filteredTxs.map((t, idx) => {
-      if (isCustomer) {
-        runningBal += (t.debit - t.credit);
-      } else {
-        runningBal += (t.credit - t.debit);
-      }
-      return {
-        id: `tx-${idx}`,
-        ...t,
-        runningBalance: runningBal
-      };
+      runningBal += isCustomer ? t.debit - t.credit : t.credit - t.debit;
+      return { id: `tx-${idx}`, ...t, runningBalance: runningBal };
     });
   };
 
-  // Generate General Ledger for any Account
-  const getAccountLedger = (accountId: string, fromDate?: string, toDate?: string): LedgerTransaction[] => {
+  const getAccountLedger = (accountId: string, fromDate?: string, toDate?: string, includeUnapproved = false): LedgerTransaction[] => {
     const acc = accounts.find(a => a.id === accountId);
     if (!acc) return [];
-
-    const txs: Array<{
-      date: string;
-      voucherNo: string;
-      type: string;
-      particulars: string;
-      debit: number;
-      credit: number;
-    }> = [];
+    const txs: Array<{ date: string; voucherNo: string; type: string; particulars: string; debit: number; credit: number; approvalStatus?: Voucher['approvalStatus'] }> = [];
 
     vouchers.forEach(v => {
+      if (!includeUnapproved && v.approvalStatus === 'PENDING') return;
+      if (fromDate && v.date < fromDate) return;
+      if (toDate && v.date > toDate) return;
       if (v.debitAccountId === accountId) {
-        txs.push({
-          date: v.date,
-          voucherNo: v.voucherNumber,
-          type: v.type,
-          particulars: `${v.narration} (Cr. ${v.creditAccountName})`,
-          debit: v.amount,
-          credit: 0
-        });
+        txs.push({ date: v.date, voucherNo: v.voucherNumber, type: v.type, particulars: `${v.narration} (Cr. ${v.creditAccountName})`, debit: v.amount, credit: 0, approvalStatus: v.approvalStatus });
       }
       if (v.creditAccountId === accountId) {
-        txs.push({
-          date: v.date,
-          voucherNo: v.voucherNumber,
-          type: v.type,
-          particulars: `${v.narration} (Dr. ${v.debitAccountName})`,
-          debit: 0,
-          credit: v.amount
-        });
+        txs.push({ date: v.date, voucherNo: v.voucherNumber, type: v.type, particulars: `${v.narration} (Dr. ${v.debitAccountName})`, debit: 0, credit: v.amount, approvalStatus: v.approvalStatus });
       }
     });
 
     txs.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-
     let bal = 0;
     return txs.map((t, idx) => {
-      if (acc.category === 'ASSET' || acc.category === 'EXPENSE') {
-        bal += (t.debit - t.credit);
-      } else {
-        bal += (t.credit - t.debit);
-      }
+      bal += acc.category === 'ASSET' || acc.category === 'EXPENSE' ? t.debit - t.credit : t.credit - t.debit;
       return { id: `acc-tx-${idx}`, ...t, runningBalance: bal };
     });
   };
 
-  // Day Book helper
   const getDayBook = (date: string) => {
-    const dayVouchers = vouchers.filter(v => v.date === date);
-    return dayVouchers.map(v => ({
-      time: '12:00 PM',
-      voucherNo: v.voucherNumber,
-      type: v.type,
-      narration: v.narration || `${v.debitAccountName} / ${v.creditAccountName}`,
-      debit: v.amount,
-      credit: v.amount
-    }));
+    return vouchers
+      .filter(v => v.date === date && v.approvalStatus !== 'REJECTED')
+      .map(v => ({
+        time: v.approvalStatus === 'PENDING' ? 'PENDING' : 'APPROVED',
+        voucherNo: v.voucherNumber,
+        type: v.type,
+        narration: v.narration || `${v.debitAccountName} / ${v.creditAccountName}`,
+        debit: v.amount,
+        credit: v.amount,
+      }));
   };
 
   const resetToSampleData = () => {
-    localStorage.clear();
-    setAccounts(initialChartOfAccounts);
-    setParties(initialParties);
-    setSalesInvoices(initialSalesInvoices);
-    setSupplierBills(initialSupplierBills);
-    setVouchers(initialVouchers);
-    showToast('Reset Done', 'Travel agency accounting data reset to sample state.');
+    refreshAll().catch(() => {});
+    showToast('Refreshed', 'Synced latest records from server.');
   };
 
   const exportDatabaseJSON = () => {
-    const db = {
-      accounts,
-      parties,
-      salesInvoices,
-      supplierBills,
-      vouchers,
-      version: '2.0.0',
-      exportedAt: new Date().toISOString()
+    const dump = {
+      branches, accounts, parties, packages, bookings, pilgrims, airTickets,
+      salesInvoices, supplierBills, vouchers, leads, employees, attendance,
+      version: '3.0.0', exportedAt: new Date().toISOString(),
     };
-    const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify(dump, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `TravelAgency_Accounting_Backup_${new Date().toISOString().split('T')[0]}.json`;
+    a.download = `TravelLedger_ERP_Backup_${new Date().toISOString().split('T')[0]}.json`;
     a.click();
-    showToast('Backup Downloaded', 'Complete financial database exported to JSON.');
+    showToast('Backup Downloaded', 'Full TravelLedger ERP database exported to JSON.');
   };
 
   const importDatabaseJSON = (jsonStr: string): boolean => {
     try {
       const parsed = JSON.parse(jsonStr);
-      if (parsed.accounts && parsed.parties && parsed.salesInvoices) {
+      if (parsed.accounts && parsed.parties) {
         setAccounts(parsed.accounts);
         setParties(parsed.parties);
-        setSalesInvoices(parsed.salesInvoices);
-        setSupplierBills(parsed.supplierBills || []);
-        setVouchers(parsed.vouchers || []);
-        showToast('Database Restored', 'Accounts, ledgers and vouchers restored successfully.');
+        if (parsed.salesInvoices) setSalesInvoices(parsed.salesInvoices);
+        if (parsed.supplierBills) setSupplierBills(parsed.supplierBills);
+        if (parsed.vouchers) setVouchers(parsed.vouchers);
+        showToast('Preview Restored', 'JSON snapshot loaded into session.');
         return true;
       }
-      showToast('Invalid File', 'JSON structure is missing required accounting tables.', 'error');
+      showToast('Invalid File', 'Missing required accounting tables.', 'error');
       return false;
-    } catch (e) {
+    } catch {
       showToast('Import Error', 'Failed to parse JSON file.', 'error');
       return false;
     }
@@ -597,39 +732,25 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   return (
     <AccountingContext.Provider
       value={{
-        accounts,
-        parties,
-        salesInvoices,
-        supplierBills,
-        vouchers,
-        agencyProfile,
-        deviceFingerprint,
-        isLocked,
-        unlockApp,
-        lockApp,
-        updateAgencyProfile,
-        clearDataForNewAgency,
-        activeCurrency,
-        currencySymbol,
-        setActiveCurrency,
-        formatMoney,
-        isOperating,
-        operationStatusText,
-        operationProgress,
-        toasts,
-        showToast,
-        dismissToast,
-        addSaleInvoice,
-        addSupplierBill,
-        addVoucher,
-        addParty,
-        addAccount,
-        getPartyLedger,
-        getAccountLedger,
-        getDayBook,
-        resetToSampleData,
-        exportDatabaseJSON,
-        importDatabaseJSON
+        currentUser, isAuthLoading, login, logout, hasPerm,
+        branches, activeBranchId, setActiveBranchId, users,
+        accounts, parties, packages, bookings, pilgrims, airTickets,
+        salesInvoices, supplierBills, vouchers, leads, employees, attendance,
+        notifications, activityLogs,
+        agencyProfile, deviceFingerprint, isLocked, unlockApp, lockApp,
+        updateAgencyProfile, clearDataForNewAgency,
+        activeCurrency, currencySymbol, setActiveCurrency, formatMoney,
+        isOperating, operationStatusText, operationProgress, toasts, showToast, dismissToast,
+        refreshAll,
+        addSaleInvoice, addSupplierBill, addVoucher, approveVoucher, approveVouchersBulk,
+        addParty, addAccount,
+        createBooking, updateBooking, addPilgrim, updatePilgrim,
+        createTicket, updateTicket, createPackage, updatePackage,
+        createLead, updateLead, createEmployee, payEmployeeSalary, markAttendance,
+        createBranch, createUser, updateUserRights,
+        markAllNotificationsRead, markNotificationRead,
+        getPartyLedger, getAccountLedger, getDayBook,
+        resetToSampleData, exportDatabaseJSON, importDatabaseJSON,
       }}
     >
       {children}

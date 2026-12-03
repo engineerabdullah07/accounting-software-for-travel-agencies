@@ -145,10 +145,14 @@ export const NewSaleInvoiceModal: React.FC<NewSaleInvoiceModalProps> = ({ isOpen
                 className="w-full px-2 py-1.5 bg-white border border-cream-200 rounded-lg text-cream-900 font-bold"
               >
                 <option value="AIR_TICKET">Air Ticket</option>
-                <option value="HOTEL">Hotel Booking</option>
                 <option value="UMRAH_HAJJ">Umrah / Hajj Package</option>
+                <option value="VISIT_VISA">Visit Visa</option>
+                <option value="WORK_VISA">Work Visa</option>
+                <option value="STUDY_VISA">Study Visa</option>
                 <option value="VISA">Visa Processing</option>
                 <option value="TOUR_PACKAGE">Tour Package</option>
+                <option value="HOTEL">Hotel Booking</option>
+                <option value="INSURANCE">Travel Insurance</option>
                 <option value="OTHER">Other Service</option>
               </select>
             </div>
@@ -221,6 +225,7 @@ export const NewSaleInvoiceModal: React.FC<NewSaleInvoiceModalProps> = ({ isOpen
                 onChange={(e) => setSupplierId(e.target.value)}
                 className="w-full px-2.5 py-1.5 bg-white border border-cream-200 rounded-lg text-cream-900 font-semibold"
               >
+                <option value="">Not bought from anyone (Our Own Service)</option>
                 {suppliers.map(s => (
                   <option key={s.id} value={s.id}>{s.name}</option>
                 ))}

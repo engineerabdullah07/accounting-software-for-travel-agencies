@@ -1,5 +1,5 @@
 // Service Worker for TravelLedger Offline Desktop Accounting
-const CACHE_NAME = 'travel-ledger-cache-v1';
+const CACHE_NAME = 'travel-ledger-cache-v2';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -22,6 +22,8 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  const reqUrl = new URL(event.request.url);
+  if (reqUrl.pathname.startsWith('/api')) return;
   event.respondWith(
     caches.match(event.request).then((cachedResponse) => {
       if (cachedResponse) {

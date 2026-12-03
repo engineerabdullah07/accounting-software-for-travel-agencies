@@ -30,12 +30,12 @@ export const NewVoucherModal: React.FC<NewVoucherModalProps> = ({
 
   // Default Debit & Credit GL accounts based on type
   const cashAcc = accounts.find(a => a.code === '1010') || accounts[0];
-  const meezanAcc = accounts.find(a => a.code === '1030') || accounts[2];
-  const receivableAcc = accounts.find(a => a.code === '1100') || accounts[5];
-  const payableAcc = accounts.find(a => a.code === '2010') || accounts[6];
+  const meezanAcc = accounts.find(a => a.code === '1030') || accounts[2] || accounts[0];
+  const receivableAcc = accounts.find(a => a.code === '1100') || accounts[5] || accounts[0];
+  const payableAcc = accounts.find(a => a.code === '2010') || accounts[6] || accounts[0];
 
-  const [debitAccountId, setDebitAccountId] = useState<string>(meezanAcc.id);
-  const [creditAccountId, setCreditAccountId] = useState<string>(receivableAcc.id);
+  const [debitAccountId, setDebitAccountId] = useState<string>(meezanAcc?.id || '');
+  const [creditAccountId, setCreditAccountId] = useState<string>(receivableAcc?.id || '');
 
   useEffect(() => {
     setType(initialType);
@@ -43,17 +43,17 @@ export const NewVoucherModal: React.FC<NewVoucherModalProps> = ({
     if (initialAmount) setAmount(initialAmount);
 
     if (initialType === 'RV') {
-      setDebitAccountId(meezanAcc.id); // Dr. Bank
-      setCreditAccountId(receivableAcc.id); // Cr. Receivables
+      if (meezanAcc?.id) setDebitAccountId(meezanAcc.id); // Dr. Bank
+      if (receivableAcc?.id) setCreditAccountId(receivableAcc.id); // Cr. Receivables
       const cust = parties.filter(p => p.type === 'CUSTOMER')[0];
       if (!initialPartyId && cust) setPartyId(cust.id);
     } else if (initialType === 'PV') {
-      setDebitAccountId(payableAcc.id); // Dr. Payables
-      setCreditAccountId(meezanAcc.id); // Cr. Bank
+      if (payableAcc?.id) setDebitAccountId(payableAcc.id); // Dr. Payables
+      if (meezanAcc?.id) setCreditAccountId(meezanAcc.id); // Cr. Bank
       const sup = parties.filter(p => p.type === 'SUPPLIER')[0];
       if (!initialPartyId && sup) setPartyId(sup.id);
     }
-  }, [initialType, initialPartyId, initialAmount]);
+  }, [initialType, initialPartyId, initialAmount, isOpen, accounts.length]);
 
   if (!isOpen) return null;
 
@@ -64,13 +64,13 @@ export const NewVoucherModal: React.FC<NewVoucherModalProps> = ({
   const handleTypeSwitch = (newType: VoucherType) => {
     setType(newType);
     if (newType === 'RV') {
-      setDebitAccountId(meezanAcc.id);
-      setCreditAccountId(receivableAcc.id);
+      if (meezanAcc?.id) setDebitAccountId(meezanAcc.id);
+      if (receivableAcc?.id) setCreditAccountId(receivableAcc.id);
       const cust = parties.filter(p => p.type === 'CUSTOMER')[0];
       if (cust) setPartyId(cust.id);
     } else if (newType === 'PV') {
-      setDebitAccountId(payableAcc.id);
-      setCreditAccountId(meezanAcc.id);
+      if (payableAcc?.id) setDebitAccountId(payableAcc.id);
+      if (meezanAcc?.id) setCreditAccountId(meezanAcc.id);
       const sup = parties.filter(p => p.type === 'SUPPLIER')[0];
       if (sup) setPartyId(sup.id);
     }
