@@ -83,12 +83,15 @@ jobs:
           fi
 
       - name: Trigger Railway deploy if RAILWAY_TOKEN is configured
-        if: ${{ secrets.RAILWAY_TOKEN != '' }}
         env:
           RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
         run: |
-          npm install -g @railway/cli
-          railway up --service travelledger-app --ci -m "Weekly automated cloud update"
+          if [ -n "${RAILWAY_TOKEN}" ]; then
+            npm install -g @railway/cli
+            railway up --service travelledger-app --ci -m "Weekly automated cloud update"
+          else
+            echo "RAILWAY_TOKEN not set; skipping CLI deploy (GitHub-connected Railway auto-deploys on push)."
+          fi
 
       - name: Verify live Railway production health
         run: |
