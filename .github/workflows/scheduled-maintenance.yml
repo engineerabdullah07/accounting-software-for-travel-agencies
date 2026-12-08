@@ -1,0 +1,35 @@
+name: TravelLedger Scheduled Maintenance
+
+on:
+  schedule:
+    - cron: '0 5 * * 1' # Every Monday at 05:00 UTC (10:00 AM PKT)
+  workflow_dispatch:
+
+jobs:
+  maintenance:
+    name: Production Health, Security & Build Verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Verify lockfile & build
+        run: |
+          npm ci
+          npm audit --audit-level=high || true
+          npm run lint
+          npm run build
+
+      - name: Probe live Railway production endpoints
+        run: |
+          curl -fsSL https://travelledger-app-production.up.railway.app/api/health
+          curl -fsSL https://travelledger-app-production.up.railway.app/api/portal/packages > /dev/null
+          echo "Live Railway production API and Portal verified."

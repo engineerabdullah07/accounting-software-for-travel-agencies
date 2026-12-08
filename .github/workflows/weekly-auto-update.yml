@@ -1,0 +1,104 @@
+name: TravelLedger Weekly Auto-Update
+
+on:
+  schedule:
+    - cron: '0 4 * * 1' # Every Monday at 04:00 UTC (09:00 AM PKT)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  weekly-update:
+    name: Weekly Dependency Refresh, Build & Cloud Deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Refresh safe SemVer package updates
+        run: npm update --depth 0 || true
+
+      - name: Security audit check
+        run: npm audit --audit-level=high || true
+
+      - name: Lint & build production bundle
+        run: |
+          npm run lint
+          npm run build
+
+      - name: Verify backend API & Trial Balance equilibrium
+        run: |
+          node -e "
+          import('node:child_process').then(async ({ spawn }) => {
+            const srv = spawn('node', ['server/index.mjs'], { env: { ...process.env, PORT: '4096', DB_PATH: '/tmp/tl-weekly.db' }, stdio: 'pipe' });
+            await new Promise(r => setTimeout(r, 1500));
+            try {
+              const login = await fetch('http://localhost:4096/api/auth/login', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username: 'admin', password: 'Travel@2026' })
+              }).then(r => r.json());
+              const boot = await fetch('http://localhost:4096/api/bootstrap', {
+                headers: { Authorization: 'Bearer ' + login.token }
+              }).then(r => r.json());
+              let dr = 0, cr = 0;
+              boot.accounts.forEach(a => {
+                if (a.category === 'ASSET' || a.category === 'EXPENSE') dr += a.balance;
+                else cr += a.balance;
+              });
+              if (dr !== cr) throw new Error('Trial balance mismatch: ' + dr + ' vs ' + cr);
+              console.log('WEEKLY_VERIFY_OK', dr, cr);
+            } finally {
+              srv.kill();
+            }
+          });
+          "
+
+      - name: Commit & push verified updates
+        id: commit_step
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          if [ -n "$(git status --porcelain)" ]; then
+            git add package.json package-lock.json
+            git commit -m "chore(auto-update): weekly dependency refresh & verification"
+            git push origin HEAD:main
+            echo "updated=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "updated=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Trigger Railway deploy if RAILWAY_TOKEN is configured
+        if: ${{ secrets.RAILWAY_TOKEN != '' }}
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+        run: |
+          npm install -g @railway/cli
+          railway up --service travelledger-app --ci -m "Weekly automated cloud update"
+
+      - name: Verify live Railway production health
+        run: |
+          curl -fsSL https://travelledger-app-production.up.railway.app/api/health
+
+      - name: Publish weekly summary
+        run: |
+          {
+            echo "# TravelLedger ERP Weekly Update Report"
+            echo "- **Run Time (UTC):** $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
+            echo "- **Updates Committed:** ${{ steps.commit_step.outputs.updated }}"
+            echo "- **Live URL:** https://travelledger-app-production.up.railway.app/"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,55 @@
+name: TravelLedger ERP CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  verify:
+    name: Typecheck, Lint, Build & API Smoke Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run linter
+        run: npm run lint
+
+      - name: Typecheck & build production bundle
+        run: npm run build
+
+      - name: Run backend SQLite & API smoke test
+        run: |
+          node -e "
+          import('node:child_process').then(async ({ spawn }) => {
+            const srv = spawn('node', ['server/index.mjs'], { env: { ...process.env, PORT: '4095', DB_PATH: '/tmp/tl-ci.db' }, stdio: 'pipe' });
+            await new Promise(r => setTimeout(r, 1500));
+            try {
+              const h = await fetch('http://localhost:4095/api/health').then(r => r.json());
+              if (!h.ok) throw new Error('Health failed');
+              const login = await fetch('http://localhost:4095/api/auth/login', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username: 'admin', password: 'Travel@2026' })
+              }).then(r => r.json());
+              if (!login.token) throw new Error('Login failed');
+              const boot = await fetch('http://localhost:4095/api/bootstrap', {
+                headers: { Authorization: 'Bearer ' + login.token }
+              }).then(r => r.json());
+              console.log('CI_API_OK', boot.branches.length, 'branches,', boot.accounts.length, 'accounts');
+            } finally {
+              srv.kill();
+            }
+          });
+          "
