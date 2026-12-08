@@ -1,0 +1,94 @@
+name: TravelLedger Cloud AI Weekly Auto-Fix
+
+on:
+  schedule:
+    - cron: '0 4 * * 2' # Every Tuesday at 04:00 UTC (09:00 AM PKT)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  ai-autofix:
+    name: Cloud AI Code Review & Auto-Fix PR
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check GEMINI_API_KEY availability
+        id: keycheck
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ -z "${GEMINI_API_KEY}" ]; then
+            echo "has_key=false" >> "$GITHUB_OUTPUT"
+            {
+              echo "## Cloud AI Weekly Auto-Fix Skipped"
+              echo "Add \`GEMINI_API_KEY\` in **Repo Settings → Secrets and variables → Actions** to enable automated weekly AI code-fix PRs."
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "has_key=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run Cloud AI Auto-Fix Analysis
+        if: steps.keycheck.outputs.has_key == 'true'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: node scripts/ai-weekly-autofix.mjs
+
+      - name: Verify Lint, Typecheck & Build After AI Edits
+        if: steps.keycheck.outputs.has_key == 'true'
+        run: |
+          npm run lint
+          npm run build
+
+      - name: Verify Backend SQLite & API Smoke Test
+        if: steps.keycheck.outputs.has_key == 'true'
+        run: |
+          node -e "
+          import('node:child_process').then(async ({ spawn }) => {
+            const srv = spawn('node', ['server/index.mjs'], { env: { ...process.env, PORT: '4097', DB_PATH: '/tmp/tl-ai.db' }, stdio: 'pipe' });
+            await new Promise(r => setTimeout(r, 1500));
+            try {
+              const h = await fetch('http://localhost:4097/api/health').then(r => r.json());
+              if (!h.ok) throw new Error('Health failed');
+            } finally {
+              srv.kill();
+            }
+          });
+          "
+
+      - name: Open Auto-Fix Pull Request if Changes Exist
+        if: steps.keycheck.outputs.has_key == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            BRANCH="ai-autofix/weekly-$(date -u +%Y-%m-%d)"
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git checkout -b "$BRANCH"
+            git add src server
+            git commit -m "fix(ai): weekly automated code cleanup and bug fixes"
+            git push origin "$BRANCH"
+            gh pr create --title "Weekly Cloud AI Code Fixes ($(date -u +%Y-%m-%d))" \
+              --body "Automated weekly code-quality and safety fixes verified with oxlint, tsc/vite build, and backend API smoke tests." \
+              --base main --head "$BRANCH"
+          else
+            echo "No AI changes produced this week."
+          fi

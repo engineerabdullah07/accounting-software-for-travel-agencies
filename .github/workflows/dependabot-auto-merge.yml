@@ -1,0 +1,41 @@
+name: Dependabot Auto-Merge
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  auto-merge:
+    name: Auto-Approve & Merge Safe Updates
+    runs-on: ubuntu-latest
+    if: github.actor == 'dependabot[bot]'
+    steps:
+      - name: Fetch Dependabot PR Metadata
+        id: metadata
+        uses: dependabot/fetch-metadata@v2
+        with:
+          github-token: "${{ secrets.GITHUB_TOKEN }}"
+
+      - name: Verify Safe SemVer Range
+        id: check_semver
+        run: |
+          if [ "${{ steps.metadata.outputs.update-type }}" == "version-update:semver-major" ]; then
+            echo "Major version bump detected — leaving PR for manual review."
+            echo "safe=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Safe patch/minor update confirmed."
+            echo "safe=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Approve and Auto-Merge
+        if: steps.check_semver.outputs.safe == 'true'
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh pr review --approve "$PR_URL"
+          gh pr merge --auto --squash "$PR_URL" || gh pr merge --squash "$PR_URL"

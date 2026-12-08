@@ -1,0 +1,28 @@
+name: Security Vulnerability Audit
+
+on:
+  push:
+    branches: [ main ]
+  schedule:
+    - cron: '0 4 * * 0' # Every Sunday at 04:00 UTC (09:00 AM PKT)
+  workflow_dispatch:
+
+jobs:
+  audit:
+    name: npm Vulnerability Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install lockfile dependencies
+        run: npm ci
+
+      - name: Scan for high/critical vulnerabilities
+        run: npm audit --audit-level=high

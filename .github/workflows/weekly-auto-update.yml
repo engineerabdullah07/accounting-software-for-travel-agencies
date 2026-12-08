@@ -30,8 +30,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Refresh safe SemVer package updates
-        run: npm update --depth 0 || true
+      - name: Refresh safe SemVer package updates & security patches
+        run: |
+          npm update --depth 0 || true
+          npm audit fix || true
 
       - name: Security audit check
         run: npm audit --audit-level=high || true
