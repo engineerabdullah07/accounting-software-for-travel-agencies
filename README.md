@@ -67,11 +67,13 @@ Styled with a luxurious creamy aesthetic, smooth micro-interactions, and live lo
 - Node.js (v18+)
 - npm (v9+)
 
+**Live Demo**: [travel.abdullahailab.com](https://travel.abdullahailab.com/) &bull; **Product Page**: [abdullahailab.com/travel-erp/](https://abdullahailab.com/travel-erp/)
+
 ### Installation & Run
 
 ```bash
 # Clone the repository
-git clone https://github.com/nexusworks421-boop/accounting-software-for-travel-agencies.git
+git clone https://github.com/engineerabdullah07/accounting-software-for-travel-agencies.git
 cd accounting-software-for-travel-agencies
 
 # Install dependencies
