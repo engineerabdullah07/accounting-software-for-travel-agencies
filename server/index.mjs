@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import express from 'express';
 import cors from 'cors';
 import fs from 'node:fs';
@@ -21,6 +22,7 @@ app.use(express.json({ limit: '10mb' }));
 
 const uid = (prefix) => `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 const todayStr = () => new Date().toISOString().split('T')[0];
+const generateRef = (prefix) => `${prefix}-${new Date().getFullYear()}-${randomBytes(8).toString('hex').toUpperCase()}`;
 
 function logActivity(req, action, entityType = '', entityId = '', details = '', branchId = 'ALL') {
   const user = req.user || {};
@@ -302,85 +304,131 @@ app.get('/api/portal/packages', (_req, res) => {
   });
 });
 
-app.post('/api/portal/book', (req, res) => {
+function handlePortalBook(req, res) {
   const { customerName, phone, email, packageId, travelDate, adults = 1, children = 0, infants = 0, notes = '', travellers = [] } = req.body || {};
-  if (!customerName || !phone) {
-    return res.status(400).json({ error: 'Name and mobile number are required' });
+  const invalid = message => res.status(400).json({ error: message });
+  if (typeof customerName !== 'string' || !customerName.trim() || typeof phone !== 'string' || !phone.replace(/\D/g, '')) {
+    return invalid('Name and mobile number are required');
   }
-  const pkg = packageId ? db.prepare('SELECT * FROM packages WHERE id = ?').get(packageId) : null;
-  const now = new Date().toISOString();
-  const bookingNumber = `BKG-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`;
-
-  let party = db.prepare('SELECT * FROM parties WHERE type = ? AND phone = ?').get('CUSTOMER', phone.trim());
-  if (!party) {
-    const partyId = uid('pty');
-    db.prepare(`
-      INSERT INTO parties (id, type, segment, name, company_name, phone, email, address, credit_limit, credit_days, opening_balance, opening_balance_type, current_balance, branch_id, created_at)
-      VALUES (?, 'CUSTOMER', 'B2C', ?, 'Online Portal Client', ?, ?, '', 0, 7, 0, 'DR', 0, 'br-ho', ?)
-    `).run(partyId, customerName.trim(), phone.trim(), email || '', now);
-    party = db.prepare('SELECT * FROM parties WHERE id = ?').get(partyId);
+  const counts = { ADULT: adults, CHILD: children, INFANT: infants };
+  const size = Number(adults) + Number(children) + Number(infants);
+  if (!Object.values(counts).every(n => Number.isSafeInteger(n) && n >= 0) || adults < 1 || size > 500) {
+    return invalid('Enter whole passenger counts including at least one adult. Contact the agency for groups larger than 500.');
   }
-
-  const totalAmount = pkg
-    ? Number(adults) * pkg.price_adult + Number(children) * pkg.price_child + Number(infants) * pkg.price_infant
-    : 0;
-  const bookingId = uid('bkg');
-  db.prepare(`
-    INSERT INTO bookings (id, booking_number, branch_id, customer_id, customer_name, customer_phone, category, package_id, package_title, status, source, destination, travel_date, airline, hotel_makkah, hotel_madinah, total_amount, total_cost, paid_amount, balance_due, notes, created_by, created_at)
-    VALUES (?, ?, 'br-ho', ?, ?, ?, ?, ?, ?, 'PENDING', 'ONLINE', ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, 'online-portal', ?)
-  `).run(
-    bookingId,
-    bookingNumber,
-    party.id,
-    customerName.trim(),
-    phone.trim(),
-    pkg ? pkg.category : 'UMRAH',
-    pkg ? pkg.id : null,
-    pkg ? pkg.title : 'Custom Online Request',
-    pkg?.category === 'TOUR' ? 'Dubai / Tour' : 'Makkah & Madinah',
-    travelDate || todayStr(),
-    pkg ? pkg.airline : '',
-    pkg ? pkg.hotel_makkah : '',
-    pkg ? pkg.hotel_madinah : '',
-    totalAmount,
-    totalAmount,
-    notes || `Online booking: ${adults} Adult, ${children} Child, ${infants} Infant`,
-    now
+  if (!Array.isArray(travellers) || (travellers.length && travellers.length !== size)) {
+    return invalid('Traveller details must match the party size');
+  }
+  const paxList = travellers.length ? travellers : Object.entries(counts).flatMap(([ageGroup, n]) =>
+    Array.from({length: n}, (_, i) => ({ ageGroup, fullName: ageGroup === 'ADULT' && i === 0 ? customerName.trim() : 'Name pending' }))
   );
+  for (const person of paxList) {
+    if (!person || !Object.hasOwn(counts, person.ageGroup) || --counts[person.ageGroup] < 0 ||
+        (person.gender && !['MALE', 'FEMALE', 'PENDING'].includes(person.gender)) ||
+        (person.fullName != null && typeof person.fullName !== 'string')) {
+      return invalid('Check traveller names, ages and counts');
+    }
+  }
+  const pkg = typeof packageId === 'string' && db.prepare('SELECT * FROM packages WHERE id = ? AND is_active = 1 AND show_online = 1').get(packageId);
+  if (!pkg) return invalid('Select an available online package');
 
-  const paxList = Array.isArray(travellers) && travellers.length > 0 ? travellers : [{ fullName: customerName.trim(), ageGroup: 'ADULT', gender: 'MALE' }];
-  paxList.forEach(t => {
+  const rawIdemKey = req.get('Idempotency-Key');
+  const idempotencyKey = typeof rawIdemKey === 'string' && rawIdemKey.trim() ? rawIdemKey.trim().slice(0, 128) : null;
+
+  const destination = ['UMRAH', 'HAJJ'].includes(pkg.category) ? 'Makkah & Madinah' : pkg.title;
+  const now = new Date().toISOString();
+  let bookingNumber = generateRef('BKG');
+
+  const totalAmount = adults * pkg.price_adult + children * pkg.price_child + infants * pkg.price_infant;
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    if (idempotencyKey) {
+      const existing = db.prepare('SELECT booking_number, status, total_amount FROM bookings WHERE idempotency_key = ?').get(idempotencyKey);
+      if (existing) {
+        db.exec('ROLLBACK');
+        return res.json({ bookingNumber: existing.booking_number, status: existing.status, totalAmount: existing.total_amount, idempotentReplay: true });
+      }
+    }
+
+    let party = db.prepare('SELECT * FROM parties WHERE type = ? AND phone = ?').get('CUSTOMER', phone.trim());
+    if (!party) {
+      const partyId = uid('pty');
+      db.prepare(`
+        INSERT INTO parties (id, type, segment, name, company_name, phone, email, address, credit_limit, credit_days, opening_balance, opening_balance_type, current_balance, branch_id, created_at)
+        VALUES (?, 'CUSTOMER', 'B2C', ?, 'Online Portal Client', ?, ?, '', 0, 7, 0, 'DR', 0, 'br-ho', ?)
+      `).run(partyId, customerName.trim(), phone.trim(), email || '', now);
+      party = db.prepare('SELECT * FROM parties WHERE id = ?').get(partyId);
+    }
+
+    const bookingId = uid('bkg');
     db.prepare(`
-      INSERT INTO pilgrims (id, booking_id, branch_id, full_name, gender, age_group, passport_no, visa_status, created_at)
-      VALUES (?, ?, 'br-ho', ?, ?, ?, ?, 'NOT_APPLIED', ?)
-    `).run(uid('pil'), bookingId, (t.fullName || customerName).toUpperCase(), t.gender || 'MALE', t.ageGroup || 'ADULT', t.passportNo || '', now);
-  });
+      INSERT INTO bookings (id, booking_number, branch_id, customer_id, customer_name, customer_phone, category, package_id, package_title, status, source, destination, travel_date, airline, hotel_makkah, hotel_madinah, total_amount, total_cost, paid_amount, balance_due, notes, idempotency_key, created_by, created_at)
+      VALUES (?, ?, 'br-ho', ?, ?, ?, ?, ?, ?, 'PENDING', 'ONLINE', ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?, 'online-portal', ?)
+    `).run(
+      bookingId,
+      bookingNumber,
+      party.id,
+      customerName.trim(),
+      phone.trim(),
+      pkg.category, pkg.id, pkg.title,
+      destination,
+      travelDate || todayStr(),
+      pkg.airline, pkg.hotel_makkah, pkg.hotel_madinah,
+      totalAmount,
+      totalAmount,
+      notes || `Online booking: ${adults} Adult, ${children} Child, ${infants} Infant`,
+      idempotencyKey,
+      now
+    );
 
-  addNotification('ONLINE_BOOKING', 'New Online Booking Request', `${customerName} submitted ${bookingNumber} (${pkg ? pkg.title : 'Inquiry'}).`, 'bookings', bookingId, 'br-ho');
-  logActivity(req, 'PORTAL_BOOKING', 'BOOKING', bookingId, `Online booking ${bookingNumber} submitted by ${customerName}`, 'br-ho');
+    paxList.forEach(t => {
+      db.prepare(`
+        INSERT INTO pilgrims (id, booking_id, branch_id, full_name, gender, age_group, passport_no, visa_status, created_at)
+        VALUES (?, ?, 'br-ho', ?, ?, ?, ?, 'NOT_APPLIED', ?)
+      `).run(uid('pil'), bookingId, (t.fullName?.trim() || 'Name pending').toUpperCase(), t.gender || 'PENDING', t.ageGroup || 'ADULT', t.passportNo || '', now);
+    });
+
+    addNotification('ONLINE_BOOKING', 'New Online Booking Request', `${customerName} submitted ${bookingNumber} (${pkg ? pkg.title : 'Inquiry'}).`, 'bookings', bookingId, 'br-ho');
+    logActivity(req, 'PORTAL_BOOKING', 'BOOKING', bookingId, `Online booking ${bookingNumber} submitted by ${customerName}`, 'br-ho');
+    db.exec('COMMIT');
+  } catch (error) {
+    db.exec('ROLLBACK');
+    if (idempotencyKey && String(error.message || '').includes('UNIQUE constraint failed')) {
+      const existing = db.prepare('SELECT booking_number, status, total_amount FROM bookings WHERE idempotency_key = ?').get(idempotencyKey);
+      if (existing) {
+        return res.json({ bookingNumber: existing.booking_number, status: existing.status, totalAmount: existing.total_amount, idempotentReplay: true });
+      }
+    }
+    console.error('Failed to save booking', error.message);
+    return res.status(500).json({ error: 'Unable to save booking' });
+  }
 
   res.json({ bookingNumber, status: 'PENDING', totalAmount });
-});
+}
+
+app.post('/api/portal/book', handlePortalBook);
+app.post('/api/portal/bookings', handlePortalBook);
 
 app.get('/api/portal/track', (req, res) => {
   const { bookingNumber, phone } = req.query;
   if (!bookingNumber || !phone) {
     return res.status(400).json({ error: 'Booking number and mobile number are required' });
   }
-  const normPhone = String(phone).replace(/\D/g, '').slice(-7);
+  const normPhone = String(phone).replace(/\D/g, '');
   const bkg = db.prepare('SELECT * FROM bookings WHERE upper(booking_number) = upper(?)').get(String(bookingNumber).trim());
-  if (!bkg || !String(bkg.customer_phone || '').replace(/\D/g, '').endsWith(normPhone)) {
+  if (!bkg || !normPhone || String(bkg.customer_phone || '').replace(/\D/g, '') !== normPhone) {
     return res.status(404).json({ error: 'No matching booking found for those details' });
   }
-  const pilgrims = db.prepare('SELECT id, full_name, gender, age_group, passport_no, visa_status FROM pilgrims WHERE booking_id = ?').all(bkg.id);
+  const pilgrims = db.prepare('SELECT full_name, age_group, visa_status FROM pilgrims WHERE booking_id = ?').all(bkg.id);
   res.json({
-    booking: mapBooking(bkg),
-    pilgrims: pilgrims.map(p => ({
-      id: p.id,
+    booking: {
+      bookingNumber: bkg.booking_number, packageTitle: bkg.package_title,
+      travelDate: bkg.travel_date, totalAmount: bkg.total_amount,
+      balanceDue: bkg.balance_due, status: bkg.status,
+    },
+    pilgrims: pilgrims.map((p, index) => ({
+      id: index + 1,
       fullName: p.full_name,
-      gender: p.gender,
       ageGroup: p.age_group,
-      passportNo: p.passport_no,
       visaStatus: p.visa_status,
     })),
   });
@@ -490,6 +538,9 @@ app.get('/api/bootstrap', requireAuth, (req, res) => {
     paidAmount: r.paid_amount,
     balanceDue: r.balance_due,
     status: r.status,
+    billMode: r.bill_mode || 'EXPENSE',
+    expenseAccountId: r.expense_account_id || '',
+    paymentAccountId: r.payment_account_id || '',
   }));
   const vouchers = db.prepare(`SELECT * FROM vouchers ${branchClause} ORDER BY date DESC, created_at DESC`).all(...branchParams).map(mapVoucher);
   const leads = db.prepare(`SELECT * FROM leads ${branchClause} ORDER BY created_at DESC`).all(...branchParams).map(r => ({
@@ -813,7 +864,7 @@ app.post('/api/bookings', requireAuth, requirePerm('addEdit'), (req, res) => {
   const id = uid('bkg');
   const now = new Date().toISOString();
   const branchId = d.branchId || req.user.branchId || 'br-ho';
-  const bookingNumber = `BKG-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`;
+  const bookingNumber = `BKG-${new Date().getFullYear()}-${randomBytes(8).toString('hex').toUpperCase()}`;
   const totalAmount = Number(d.totalAmount || 0);
   const totalCost = Number(d.totalCost || 0);
   const paidAmount = Number(d.paidAmount || 0);
@@ -864,7 +915,7 @@ app.post('/api/bookings', requireAuth, requirePerm('addEdit'), (req, res) => {
     const depAcc = db.prepare('SELECT * FROM accounts WHERE id = ?').get(depAccId);
     const recvAcc = db.prepare("SELECT * FROM accounts WHERE code = '1100'").get();
     const vchId = uid('vch');
-    const vchNo = `RV-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`;
+    const vchNo = `RV-${new Date().getFullYear()}-${randomBytes(8).toString('hex').toUpperCase()}`;
     db.prepare(`
       INSERT INTO vouchers (id, voucher_number, branch_id, booking_id, type, date, party_id, party_name, debit_account_id, debit_account_name, credit_account_id, credit_account_name, amount, payment_method, cheque_or_ref_no, narration, approval_status, approved_by, approved_at, created_by, created_at)
       VALUES (?, ?, ?, ?, 'RV', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'APPROVED', ?, ?, ?, ?)
@@ -945,7 +996,7 @@ app.post('/api/tickets', requireAuth, requirePerm('addEdit'), (req, res) => {
   const id = uid('tkt');
   const now = new Date().toISOString();
   const branchId = d.branchId || req.user.branchId || 'br-ho';
-  const ticketRef = `TKT-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`;
+  const ticketRef = `TKT-${new Date().getFullYear()}-${randomBytes(8).toString('hex').toUpperCase()}`;
   const customer = db.prepare('SELECT * FROM parties WHERE id = ?').get(d.customerId);
   const supplier = d.supplierId ? db.prepare('SELECT * FROM parties WHERE id = ?').get(d.supplierId) : null;
 
@@ -1008,7 +1059,7 @@ app.post('/api/sales-invoices', requireAuth, requirePerm('addEdit'), (req, res) 
   const id = uid('inv');
   const now = new Date().toISOString();
   const branchId = d.branchId || req.user.branchId || 'br-ho';
-  const invoiceNumber = `INV-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`;
+  const invoiceNumber = `INV-${new Date().getFullYear()}-${randomBytes(8).toString('hex').toUpperCase()}`;
   const items = Array.isArray(d.items) ? d.items : [];
   const totalSale = items.reduce((s, it) => s + Number(it.salePrice || 0), 0);
   const totalCost = items.reduce((s, it) => s + Number(it.costPrice || 0), 0);
@@ -1051,29 +1102,326 @@ app.post('/api/sales-invoices', requireAuth, requirePerm('addEdit'), (req, res) 
   });
 });
 
+app.post('/api/tickets/import', requireAuth, requirePerm('addEdit'), (req, res) => {
+  const d = req.body || {};
+  const rows = Array.isArray(d.rows) ? d.rows : null;
+  if (!rows || rows.length === 0) {
+    return res.status(400).json({ error: 'Provide at least one ticket row to import' });
+  }
+  const branchId = d.branchId || req.user.branchId || 'br-ho';
+  const now = new Date().toISOString();
+
+  const isValidDate = (val) =>
+    typeof val === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(val) &&
+    Number.isFinite(Date.parse(val)) &&
+    new Date(val).toISOString().slice(0, 10) === val;
+
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const seenTickets = new Set();
+    const existingInvoices = db.prepare('SELECT items_json FROM sales_invoices').all();
+    for (const inv of existingInvoices) {
+      try {
+        const items = JSON.parse(inv.items_json || '[]');
+        for (const it of items) {
+          if (it?.ticketNumber) seenTickets.add(String(it.ticketNumber).trim().toUpperCase());
+        }
+      } catch {}
+    }
+    const existingAirTickets = db.prepare('SELECT ticket_ref, passengers_json FROM air_tickets').all();
+    for (const tkt of existingAirTickets) {
+      if (tkt?.ticket_ref) seenTickets.add(String(tkt.ticket_ref).trim().toUpperCase());
+      try {
+        const pax = JSON.parse(tkt.passengers_json || '[]');
+        for (const p of pax) {
+          if (p?.eticket && p.eticket !== 'HOLD') seenTickets.add(String(p.eticket).trim().toUpperCase());
+        }
+      } catch {}
+    }
+
+    const createdInvoices = [];
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i] || {};
+      const rowNum = i + 1;
+      const failRow = (msg) => {
+        const err = new Error(`Row ${rowNum} — ${msg}`);
+        err.status = 400;
+        err.rowIndex = i;
+        err.rowNumber = rowNum;
+        throw err;
+      };
+
+      const date = typeof row.date === 'string' ? row.date.trim() : '';
+      const pnr = typeof row.pnr === 'string' ? row.pnr.trim() : '';
+      const ticketNo = typeof row.ticketNo === 'string' ? row.ticketNo.trim() : '';
+      const paxName = typeof row.paxName === 'string' ? row.paxName.trim() : '';
+      const sector = typeof row.sector === 'string' ? row.sector.trim() : '';
+      const costPrice = row.costPrice;
+      const salePrice = row.salePrice;
+
+      if (!isValidDate(date)) failRow('Use a valid YYYY-MM-DD date');
+      if (!pnr || !ticketNo || !paxName || !sector) failRow('Missing required ticket fields');
+      if (
+        typeof costPrice !== 'number' ||
+        !Number.isFinite(costPrice) ||
+        costPrice < 0 ||
+        typeof salePrice !== 'number' ||
+        !Number.isFinite(salePrice) ||
+        salePrice < 0
+      ) {
+        failRow('Invalid cost or sale price');
+      }
+
+      const ticketKey = ticketNo.toUpperCase();
+      if (seenTickets.has(ticketKey)) {
+        failRow(`Duplicate ticket ${ticketNo}`);
+      }
+      seenTickets.add(ticketKey);
+
+      const customer = row.customerId
+        ? db.prepare("SELECT * FROM parties WHERE id = ? AND type = 'CUSTOMER'").get(row.customerId)
+        : row.customerName
+          ? db.prepare("SELECT * FROM parties WHERE lower(trim(name)) = lower(trim(?)) AND type = 'CUSTOMER'").get(String(row.customerName))
+          : null;
+      if (!customer) failRow('Customer not found');
+
+      const supplier = row.supplierId
+        ? db.prepare("SELECT * FROM parties WHERE id = ? AND type = 'SUPPLIER'").get(row.supplierId)
+        : row.supplierName
+          ? db.prepare("SELECT * FROM parties WHERE lower(trim(name)) = lower(trim(?)) AND type = 'SUPPLIER'").get(String(row.supplierName))
+          : null;
+      if (!supplier) failRow('Supplier not found');
+
+      const invId = uid('inv');
+      const invoiceNumber = generateRef('INV');
+      const totalProfit = salePrice - costPrice;
+      const status = salePrice <= 0 ? 'PAID' : 'UNPAID';
+      const items = [
+        {
+          id: uid('itm'),
+          serviceType: 'AIR_TICKET',
+          description: `Flight E-Ticket (${sector})`,
+          pnr,
+          ticketNumber: ticketNo,
+          passengerName: paxName,
+          sector,
+          supplierId: supplier.id,
+          costPrice,
+          salePrice,
+          margin: totalProfit,
+        },
+      ];
+
+      db.prepare(`
+        INSERT INTO sales_invoices (id, invoice_number, branch_id, booking_id, date, due_date, customer_id, customer_name, payment_type, deposit_account_id, items_json, total_cost, total_sale, total_profit, paid_amount, balance_due, status, notes, created_by, created_at)
+        VALUES (?, ?, ?, NULL, ?, ?, ?, ?, 'CREDIT', 'acc-1010', ?, ?, ?, ?, 0, ?, ?, 'Bulk imported from Excel CSV', ?, ?)
+      `).run(
+        invId, invoiceNumber, branchId, date, date,
+        customer.id, customer.name, JSON.stringify(items),
+        costPrice, salePrice, totalProfit, salePrice, status, req.user.username, now
+      );
+
+      if (salePrice > 0) {
+        db.prepare('UPDATE parties SET current_balance = current_balance + ? WHERE id = ?').run(salePrice, customer.id);
+        db.prepare("UPDATE accounts SET balance = balance + ? WHERE code = '1100'").run(salePrice);
+      }
+      if (costPrice > 0) {
+        db.prepare('UPDATE parties SET current_balance = current_balance + ? WHERE id = ?').run(costPrice, supplier.id);
+        db.prepare("UPDATE accounts SET balance = balance + ? WHERE code = '2010'").run(costPrice);
+      }
+      if (totalProfit !== 0) {
+        db.prepare("UPDATE accounts SET balance = balance + ? WHERE code = '4010'").run(totalProfit);
+      }
+
+      createdInvoices.push({
+        id: invId,
+        invoiceNumber,
+        branchId,
+        bookingId: null,
+        date,
+        dueDate: date,
+        customerId: customer.id,
+        customerName: customer.name,
+        paymentType: 'CREDIT',
+        depositAccountId: 'acc-1010',
+        items,
+        totalCost: costPrice,
+        totalSale: salePrice,
+        totalProfit,
+        paidAmount: 0,
+        balanceDue: salePrice,
+        status,
+        notes: 'Bulk imported from Excel CSV',
+      });
+    }
+
+    logActivity(req, 'IMPORT_TICKETS_CSV', 'INVOICE', 'batch', `Atomically imported ${createdInvoices.length} CSV ticket invoice(s)`, branchId);
+    db.exec('COMMIT');
+    res.json({ importedCount: createdInvoices.length, invoices: createdInvoices });
+  } catch (error) {
+    db.exec('ROLLBACK');
+    if (error.status === 400) {
+      return res.status(400).json({ error: error.message, rowIndex: error.rowIndex, rowNumber: error.rowNumber });
+    }
+    console.error('CSV batch import failed:', error.message);
+    return res.status(500).json({ error: 'Unable to import ticket batch' });
+  }
+});
+
 app.post('/api/supplier-bills', requireAuth, requirePerm('addEdit'), (req, res) => {
   const d = req.body || {};
+  const invalid = (message) => res.status(400).json({ error: message });
+
+  if (typeof d.supplierId !== 'string' || !d.supplierId.trim()) {
+    return invalid('Supplier is required');
+  }
+  const supplier = db.prepare("SELECT * FROM parties WHERE id = ? AND type = 'SUPPLIER'").get(d.supplierId.trim());
+  if (!supplier) {
+    return invalid('Valid supplier party is required');
+  }
+
+  const rawAmount = d.amount !== undefined && d.amount !== null && d.amount !== '' ? d.amount : d.totalAmount;
+  const amount = Number(rawAmount);
+  const paidAmount = Number(d.paidAmount ?? 0);
+  if (!Number.isFinite(amount) || amount <= 0) {
+    return invalid('Bill amount must be greater than zero');
+  }
+  if (!Number.isFinite(paidAmount) || paidAmount < 0 || paidAmount > amount) {
+    return invalid('Paid amount must be between 0 and bill amount');
+  }
+
+  const billMode = d.billMode === undefined || d.billMode === '' ? 'EXPENSE' : String(d.billMode).toUpperCase();
+  if (billMode !== 'EXPENSE' && billMode !== 'SETTLEMENT') {
+    return invalid("billMode must be 'EXPENSE' or 'SETTLEMENT'");
+  }
+  if (billMode === 'SETTLEMENT' && paidAmount <= 0) {
+    return invalid('Paid amount must be greater than zero in SETTLEMENT mode');
+  }
+
+  const isCashOrBankAsset = (acc) =>
+    Boolean(acc) &&
+    acc.category === 'ASSET' &&
+    (acc.sub_category === 'Cash & Cash Equivalents' || acc.sub_category === 'Bank Accounts');
+
+  let expenseAcc = null;
+  if (billMode === 'EXPENSE') {
+    const expKey = d.expenseAccountId || d.expenseAccountCode;
+    if (expKey !== undefined && expKey !== null && String(expKey).trim() !== '') {
+      const k = String(expKey).trim();
+      expenseAcc = db.prepare('SELECT * FROM accounts WHERE code = ? OR id = ?').get(k, k);
+      if (!expenseAcc || expenseAcc.category !== 'EXPENSE') {
+        return invalid('Select a valid EXPENSE account for expense bill mode');
+      }
+    } else {
+      expenseAcc = db.prepare("SELECT * FROM accounts WHERE code = '5020' AND category = 'EXPENSE'").get() ||
+        db.prepare("SELECT * FROM accounts WHERE category = 'EXPENSE' ORDER BY code ASC LIMIT 1").get();
+      if (!expenseAcc) {
+        return invalid('No EXPENSE account available in chart of accounts');
+      }
+    }
+  }
+
+  let paymentAcc = null;
+  if (paidAmount > 0) {
+    const payKey = d.paymentAccountId || d.paymentAccountCode;
+    if (payKey === undefined || payKey === null || String(payKey).trim() === '') {
+      return invalid('Payment account (Cash or Bank) is required when paidAmount > 0');
+    }
+    const k = String(payKey).trim();
+    paymentAcc = db.prepare('SELECT * FROM accounts WHERE code = ? OR id = ?').get(k, k);
+    if (!isCashOrBankAsset(paymentAcc)) {
+      return invalid('Payment account must be a valid Cash or Bank ASSET account');
+    }
+  }
+
+  const apAcc = db.prepare("SELECT * FROM accounts WHERE code = '2010'").get();
+  if (!apAcc) {
+    return res.status(500).json({ error: 'Accounts Payable (2010) control account is missing' });
+  }
+
   const id = uid('bill');
   const now = new Date().toISOString();
   const branchId = d.branchId || req.user.branchId || 'br-ho';
-  const billNumber = `BILL-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`;
-  const amount = Number(d.amount || 0);
-  const paidAmount = Number(d.paidAmount || 0);
-  const balanceDue = Math.max(0, amount - paidAmount);
-  const status = balanceDue <= 0 ? 'PAID' : paidAmount > 0 ? 'PARTIAL' : 'UNPAID';
+  const billNumber = generateRef('BILL');
+  const billDate = d.date || todayStr();
+  const dueDate = d.dueDate || billDate;
+  const description = typeof d.description === 'string' ? d.description.trim() : '';
+  const balanceDue = billMode === 'SETTLEMENT' ? 0 : Math.max(0, amount - paidAmount);
+  const status = billMode === 'SETTLEMENT' ? 'PAID' : balanceDue <= 0 ? 'PAID' : paidAmount > 0 ? 'PARTIAL' : 'UNPAID';
 
-  db.prepare(`
-    INSERT INTO supplier_bills (id, bill_number, branch_id, date, due_date, supplier_id, supplier_name, description, amount, paid_amount, balance_due, status, created_by, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(id, billNumber, branchId, d.date || todayStr(), d.dueDate || todayStr(), d.supplierId, d.supplierName, d.description || '', amount, paidAmount, balanceDue, status, req.user.username, now);
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    db.prepare(`
+      INSERT INTO supplier_bills (id, bill_number, branch_id, date, due_date, supplier_id, supplier_name, description, amount, paid_amount, balance_due, status, bill_mode, expense_account_id, payment_account_id, created_by, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      id, billNumber, branchId, billDate, dueDate, supplier.id, supplier.name, description,
+      amount, paidAmount, balanceDue, status, billMode,
+      expenseAcc?.id || '', paymentAcc?.id || '', req.user.username, now
+    );
 
-  if (balanceDue > 0) {
-    db.prepare('UPDATE parties SET current_balance = current_balance + ? WHERE id = ?').run(balanceDue, d.supplierId);
-    db.prepare("UPDATE accounts SET balance = balance + ? WHERE code = '2010'").run(balanceDue);
+    if (billMode === 'EXPENSE') {
+      db.prepare('UPDATE accounts SET balance = balance + ? WHERE id = ?').run(amount, expenseAcc.id);
+      if (paidAmount > 0) {
+        db.prepare('UPDATE accounts SET balance = balance - ? WHERE id = ?').run(paidAmount, paymentAcc.id);
+        const vchId = uid('vch');
+        const vchNo = generateRef('PV');
+        const payMethod = paymentAcc.sub_category === 'Bank Accounts' ? 'BANK_TRANSFER' : 'CASH';
+        db.prepare(`
+          INSERT INTO vouchers (id, voucher_number, branch_id, booking_id, type, date, party_id, party_name, debit_account_id, debit_account_name, credit_account_id, credit_account_name, amount, payment_method, cheque_or_ref_no, narration, approval_status, approved_by, approved_at, created_by, created_at)
+          VALUES (?, ?, ?, NULL, 'PV', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'APPROVED', ?, ?, ?, ?)
+        `).run(
+          vchId, vchNo, branchId, billDate, supplier.id, supplier.name,
+          apAcc.id, `${apAcc.code} - ${apAcc.name}`,
+          paymentAcc.id, `${paymentAcc.code} - ${paymentAcc.name}`,
+          paidAmount, payMethod, billNumber,
+          `Payment on supplier bill ${billNumber}${description ? ': ' + description : ''}`,
+          req.user.username, now, req.user.username, now
+        );
+      }
+      if (balanceDue > 0) {
+        db.prepare('UPDATE accounts SET balance = balance + ? WHERE id = ?').run(balanceDue, apAcc.id);
+        db.prepare('UPDATE parties SET current_balance = current_balance + ? WHERE id = ?').run(balanceDue, supplier.id);
+      }
+    } else {
+      db.prepare('UPDATE accounts SET balance = balance - ? WHERE id = ?').run(paidAmount, apAcc.id);
+      db.prepare('UPDATE accounts SET balance = balance - ? WHERE id = ?').run(paidAmount, paymentAcc.id);
+      const vchId = uid('vch');
+      const vchNo = generateRef('PV');
+      const payMethod = paymentAcc.sub_category === 'Bank Accounts' ? 'BANK_TRANSFER' : 'CASH';
+      db.prepare(`
+        INSERT INTO vouchers (id, voucher_number, branch_id, booking_id, type, date, party_id, party_name, debit_account_id, debit_account_name, credit_account_id, credit_account_name, amount, payment_method, cheque_or_ref_no, narration, approval_status, approved_by, approved_at, created_by, created_at)
+        VALUES (?, ?, ?, NULL, 'PV', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'APPROVED', ?, ?, ?, ?)
+      `).run(
+        vchId, vchNo, branchId, billDate, supplier.id, supplier.name,
+        apAcc.id, `${apAcc.code} - ${apAcc.name}`,
+        paymentAcc.id, `${paymentAcc.code} - ${paymentAcc.name}`,
+        paidAmount, payMethod, billNumber,
+        `Settlement bill ${billNumber}${description ? ': ' + description : ''}`,
+        req.user.username, now, req.user.username, now
+      );
+      db.prepare('UPDATE parties SET current_balance = current_balance - ? WHERE id = ?').run(paidAmount, supplier.id);
+    }
+
+    logActivity(req, 'CREATE_BILL', 'BILL', id, `Logged ${billMode} supplier bill ${billNumber} (${amount}, paid ${paidAmount})`, branchId);
+    db.exec('COMMIT');
+  } catch (error) {
+    db.exec('ROLLBACK');
+    console.error('Failed to create supplier bill:', error.message);
+    return res.status(500).json({ error: 'Unable to save supplier bill' });
   }
-  logActivity(req, 'CREATE_BILL', 'BILL', id, `Logged supplier bill ${billNumber} (${amount})`, branchId);
+
   res.json({
-    bill: { id, billNumber, branchId, date: d.date || todayStr(), dueDate: d.dueDate || todayStr(), supplierId: d.supplierId, supplierName: d.supplierName, description: d.description || '', amount, paidAmount, balanceDue, status },
+    bill: {
+      id, billNumber, branchId, date: billDate, dueDate,
+      supplierId: supplier.id, supplierName: supplier.name, description,
+      amount, paidAmount, balanceDue, status, billMode,
+      expenseAccountId: expenseAcc?.id || '',
+      expenseAccountCode: expenseAcc?.code || '',
+      paymentAccountId: paymentAcc?.id || '',
+      paymentAccountCode: paymentAcc?.code || '',
+    },
   });
 });
 
@@ -1083,7 +1431,7 @@ app.post('/api/vouchers', requireAuth, requirePerm('addEdit'), (req, res) => {
   const id = uid('vch');
   const now = new Date().toISOString();
   const branchId = d.branchId || req.user.branchId || 'br-ho';
-  const voucherNumber = `${d.type || 'RV'}-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`;
+  const voucherNumber = `${d.type || 'RV'}-${new Date().getFullYear()}-${randomBytes(8).toString('hex').toUpperCase()}`;
 
   // If user has approve permission and didn't request pending, approve immediately; else queue as PENDING
   const autoApprove = Boolean(req.user.permissions?.approve) && d.requireApproval !== true;
@@ -1208,7 +1556,7 @@ app.post('/api/employees/:id/pay-salary', requireAuth, requirePerm('paySalary'),
 
   const now = new Date().toISOString();
   const vchId = uid('vch');
-  const vchNo = `PV-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`;
+  const vchNo = `PV-${new Date().getFullYear()}-${randomBytes(8).toString('hex').toUpperCase()}`;
   db.prepare(`
     INSERT INTO vouchers (id, voucher_number, branch_id, type, date, party_id, party_name, debit_account_id, debit_account_name, credit_account_id, credit_account_name, amount, payment_method, cheque_or_ref_no, narration, approval_status, approved_by, approved_at, created_by, created_at)
     VALUES (?, ?, ?, 'PV', ?, NULL, ?, ?, ?, ?, ?, ?, 'BANK_TRANSFER', ?, ?, 'APPROVED', ?, ?, ?, ?)
@@ -1252,6 +1600,8 @@ if (fs.existsSync(distDir)) {
 }
 
 const PORT = Number(process.env.PORT || 4000);
-app.listen(PORT, () => {
-  console.log(`TravelLedger ERP API listening on http://localhost:${PORT}`);
+const server = app.listen(PORT, process.env.HOST || '0.0.0.0', () => {
+  console.log(`TravelLedger ERP API listening on http://localhost:${server.address().port}`);
 });
+server.keepAliveTimeout = 65000;
+server.headersTimeout = 66000;

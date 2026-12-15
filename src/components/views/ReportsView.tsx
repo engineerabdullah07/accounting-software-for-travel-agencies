@@ -60,7 +60,7 @@ export const ReportsView: React.FC = () => {
   }));
   const totalDebit = trialBalanceRows.reduce((s, r) => s + r.debit, 0);
   const totalCredit = trialBalanceRows.reduce((s, r) => s + r.credit, 0);
-  const isBalanced = Math.abs(totalDebit - totalCredit) < 1;
+  const isBalanced = Math.round(totalDebit * 100) === Math.round(totalCredit * 100);
 
   const revenues = accounts.filter(a => a.category === 'INCOME');
   const expenses = accounts.filter(a => a.category === 'EXPENSE');
@@ -123,10 +123,30 @@ export const ReportsView: React.FC = () => {
       rows = [['Name', 'Gender', 'Age', 'Passport #', 'CNIC', 'Mahram', 'Visa Status'], ...pilgrims.map(p => [p.fullName, p.gender, p.ageGroup, p.passportNo, p.cnic, p.mahram, p.visaStatus])];
     } else if (activeReport === 'ticketSales') {
       rows = [['Ref', 'PNR', 'Airline', 'Client', 'Status', 'Cost', 'Sale', 'Profit'], ...airTickets.map(t => [t.ticketRef, t.pnr, t.airline, t.customerName, t.status, t.totalCost, t.totalSale, t.profit])];
+    } else if (activeReport === 'ledger') {
+      rows = [['Account', 'Date', 'Voucher', 'Particulars', 'Debit', 'Credit', 'Balance'], ...accountLedgerRows.map(r=>[accounts.find(a=>a.id===selectedAccId)?.name,r.date,r.voucherNo,r.particulars,r.debit,r.credit,r.runningBalance])];
+    } else if (activeReport === 'daybook') {
+      rows = [['Date','Status','Voucher','Type','Narration','Debit','Credit'],...dayBookRows.map(r=>[dayBookDate,r.time,r.voucherNo,r.type,r.narration,r.debit,r.credit])];
+    } else if (activeReport === 'pl') {
+      rows = [['Category','Account','Amount'],...[...revenues,...expenses].map(a=>[a.category,a.name,a.balance]),['Total','Revenue',totalRevenue],['Total','Expenses',totalExpenses],['Total','Net profit',netProfit]];
+    } else if (activeReport === 'balanceSheet') {
+      rows = [['Category','Account','Amount'],...[...assets,...liabilities,...equities].map(a=>[a.category,a.name,a.balance]),['Equity','Current net profit',netProfit],['Total','Assets',totalAssets],['Total','Liabilities and equity',totalLiabilities+totalEquity]];
+    } else if (activeReport === 'recvPay') {
+      rows = [['Party type','Name','Balance'],...[...customers,...suppliers].map(p=>[p.type,p.name,p.currentBalance])];
+    } else if (activeReport === 'bookingList') {
+      rows = [['Booking #','Customer','Travel Date','Status','Balance Due'],...bookings.map(b=>[b.bookingNumber,b.customerName,b.travelDate,b.status,b.balanceDue])];
+    } else if (activeReport === 'pilgrimSummary') {
+      rows = [['Visa status','Count'],...['ISSUED','APPLIED','NOT_APPLIED','REJECTED'].map(st=>[st,pilgrims.filter(p=>p.visaStatus===st).length])];
+    } else if (activeReport === 'b2bB2c') {
+      rows = [['Client','Segment','Credit limit','Balance','Alert'],...customers.map(c=>[c.name,c.segment,c.creditLimit,c.currentBalance,c.creditLimit && c.currentBalance>c.creditLimit?'OVER LIMIT':'OK'])];
+    } else if (activeReport === 'leadsConv') {
+      rows = [['Total leads','Won','Pipeline value'],[leads.length,leads.filter(l=>l.stage==='WON').length,leads.reduce((s,l)=>s+l.estimatedValue,0)]];
+    } else if (activeReport === 'attReg') {
+      rows = [['Date','Employee','Status','Check in','Notes'],...attendance.map(a=>[a.date,employees.find(e=>e.id===a.employeeId)?.fullName||a.employeeId,a.status,a.checkIn,a.notes])];
     } else {
-      rows = [['Account', 'Balance'], ...accounts.map(a => [a.name, a.balance])];
+      return;
     }
-    const csv = rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+    const csv = rows.map(r => r.map(v => `"${String(typeof v === 'string' && /^\s*[=+@-]/.test(v) ? "'"+v : v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
     a.download = `TravelLedger_Report_${activeReport}_${new Date().toISOString().split('T')[0]}.csv`;
@@ -185,30 +205,32 @@ export const ReportsView: React.FC = () => {
               {accounts.map(a => <option key={a.id} value={a.id}>{a.code} - {a.name}</option>)}
             </select>
           </div>
-          <table className="w-full text-left">
-            <thead className="bg-cream-100/70 text-[10px] uppercase font-bold text-cream-600">
-              <tr>
-                <th className="py-2.5 px-3">Date</th>
-                <th className="py-2.5 px-3">Voucher #</th>
-                <th className="py-2.5 px-3">Particulars</th>
-                <th className="py-2.5 px-3 text-right">Debit</th>
-                <th className="py-2.5 px-3 text-right">Credit</th>
-                <th className="py-2.5 px-3 text-right">Balance</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-cream-100 font-mono">
-              {accountLedgerRows.map(r => (
-                <tr key={r.id}>
-                  <td className="py-2 px-3">{r.date}</td>
-                  <td className="py-2 px-3 font-bold">{r.voucherNo}</td>
-                  <td className="py-2 px-3 font-sans">{r.particulars}</td>
-                  <td className="py-2 px-3 text-right">{r.debit > 0 ? formatMoney(r.debit) : '-'}</td>
-                  <td className="py-2 px-3 text-right">{r.credit > 0 ? formatMoney(r.credit) : '-'}</td>
-                  <td className="py-2 px-3 text-right font-bold">{formatMoney(r.runningBalance)}</td>
+          <div tabIndex={0} role="region" aria-label="Account Ledger table" className="overflow-x-auto">
+            <table className="w-full text-left">
+              <thead className="bg-cream-100/70 text-[10px] uppercase font-bold text-cream-600">
+                <tr>
+                  <th className="py-2.5 px-3">Date</th>
+                  <th className="py-2.5 px-3">Voucher #</th>
+                  <th className="py-2.5 px-3">Particulars</th>
+                  <th className="py-2.5 px-3 text-right">Debit</th>
+                  <th className="py-2.5 px-3 text-right">Credit</th>
+                  <th className="py-2.5 px-3 text-right">Balance</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-cream-100 font-mono">
+                {accountLedgerRows.map(r => (
+                  <tr key={r.id}>
+                    <td className="py-2 px-3">{r.date}</td>
+                    <td className="py-2 px-3 font-bold">{r.voucherNo}</td>
+                    <td className="py-2 px-3 font-sans">{r.particulars}</td>
+                    <td className="py-2 px-3 text-right">{r.debit !== 0 ? formatMoney(r.debit) : '-'}</td>
+                    <td className="py-2 px-3 text-right">{r.credit !== 0 ? formatMoney(r.credit) : '-'}</td>
+                    <td className="py-2 px-3 text-right font-bold">{formatMoney(r.runningBalance)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
@@ -225,35 +247,37 @@ export const ReportsView: React.FC = () => {
               <span>{isBalanced ? 'Balanced' : `Diff: ${formatMoney(Math.abs(totalDebit - totalCredit))}`}</span>
             </div>
           </div>
-          <table className="w-full text-left">
-            <thead className="bg-cream-100/70 text-[10px] font-bold uppercase text-cream-600">
-              <tr>
-                <th className="py-2.5 px-4">Code</th>
-                <th className="py-2.5 px-3">Account</th>
-                <th className="py-2.5 px-3">Category</th>
-                <th className="py-2.5 px-3 text-right">Debit</th>
-                <th className="py-2.5 px-4 text-right">Credit</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-cream-100">
-              {trialBalanceRows.map(r => (
-                <tr key={r.id}>
-                  <td className="py-2 px-4 font-mono">{r.code}</td>
-                  <td className="py-2 px-3 font-semibold">{r.name}</td>
-                  <td className="py-2 px-3 text-[10px] font-bold">{r.category}</td>
-                  <td className="py-2 px-3 text-right font-mono whitespace-nowrap">{r.debit > 0 ? formatMoney(r.debit) : '-'}</td>
-                  <td className="py-2 px-4 text-right font-mono whitespace-nowrap">{r.credit > 0 ? formatMoney(r.credit) : '-'}</td>
+          <div tabIndex={0} role="region" aria-label="Trial Balance table" className="overflow-x-auto">
+            <table className="w-full text-left">
+              <thead className="bg-cream-100/70 text-[10px] font-bold uppercase text-cream-600">
+                <tr>
+                  <th className="py-2.5 px-4">Code</th>
+                  <th className="py-2.5 px-3">Account</th>
+                  <th className="py-2.5 px-3">Category</th>
+                  <th className="py-2.5 px-3 text-right">Debit</th>
+                  <th className="py-2.5 px-4 text-right">Credit</th>
                 </tr>
-              ))}
-            </tbody>
-            <tfoot className="bg-cream-100 font-extrabold font-mono border-t">
-              <tr>
-                <td colSpan={3} className="py-3 px-4 text-right font-sans uppercase">Totals</td>
-                <td className="py-3 px-3 text-right">{formatMoney(totalDebit)}</td>
-                <td className="py-3 px-4 text-right">{formatMoney(totalCredit)}</td>
-              </tr>
-            </tfoot>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-cream-100">
+                {trialBalanceRows.map(r => (
+                  <tr key={r.id}>
+                    <td className="py-2 px-4 font-mono">{r.code}</td>
+                    <td className="py-2 px-3 font-semibold">{r.name}</td>
+                    <td className="py-2 px-3 text-[10px] font-bold">{r.category}</td>
+                    <td className="py-2 px-3 text-right font-mono whitespace-nowrap">{r.debit !== 0 ? formatMoney(r.debit) : '-'}</td>
+                    <td className="py-2 px-4 text-right font-mono whitespace-nowrap">{r.credit !== 0 ? formatMoney(r.credit) : '-'}</td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot className="bg-cream-100 font-extrabold font-mono border-t">
+                <tr>
+                  <td colSpan={3} className="py-3 px-4 text-right font-sans uppercase">Totals</td>
+                  <td className="py-3 px-3 text-right">{formatMoney(totalDebit)}</td>
+                  <td className="py-3 px-4 text-right">{formatMoney(totalCredit)}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
         </div>
       )}
 
@@ -366,34 +390,36 @@ export const ReportsView: React.FC = () => {
             <h2 className="text-base font-extrabold text-cream-950">Roznamcha (Day Book)</h2>
             <input type="date" value={dayBookDate} onChange={e => setDayBookDate(e.target.value)} className="px-3 py-1.5 bg-cream-50 border border-cream-200 rounded-xl font-bold" />
           </div>
-          <table className="w-full text-left">
-            <thead className="bg-cream-100/70 text-[10px] font-bold uppercase text-cream-600">
-              <tr>
-                <th className="py-2.5 px-3">Status</th>
-                <th className="py-2.5 px-3">Voucher #</th>
-                <th className="py-2.5 px-3">Type</th>
-                <th className="py-2.5 px-3">Narration</th>
-                <th className="py-2.5 px-3 text-right">Amount</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-cream-100">
-              {dayBookRows.map((r, i) => (
-                <tr key={i}>
-                  <td className="py-2 px-3 font-bold">{r.time}</td>
-                  <td className="py-2 px-3 font-mono font-bold">{r.voucherNo}</td>
-                  <td className="py-2 px-3">{r.type}</td>
-                  <td className="py-2 px-3">{r.narration}</td>
-                  <td className="py-2 px-3 text-right font-mono font-bold">{formatMoney(r.debit)}</td>
+          <div tabIndex={0} role="region" aria-label="Day Book table" className="overflow-x-auto">
+            <table className="w-full text-left">
+              <thead className="bg-cream-100/70 text-[10px] font-bold uppercase text-cream-600">
+                <tr>
+                  <th className="py-2.5 px-3">Status</th>
+                  <th className="py-2.5 px-3">Voucher #</th>
+                  <th className="py-2.5 px-3">Type</th>
+                  <th className="py-2.5 px-3">Narration</th>
+                  <th className="py-2.5 px-3 text-right">Amount</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-cream-100">
+                {dayBookRows.map((r, i) => (
+                  <tr key={i}>
+                    <td className="py-2 px-3 font-bold">{r.time}</td>
+                    <td className="py-2 px-3 font-mono font-bold">{r.voucherNo}</td>
+                    <td className="py-2 px-3">{r.type}</td>
+                    <td className="py-2 px-3">{r.narration}</td>
+                    <td className="py-2 px-3 text-right font-mono font-bold">{formatMoney(r.debit)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
       {/* 7. Booking Profitability */}
       {activeReport === 'bkgProfit' && (
-        <div className="creamy-card overflow-hidden text-xs">
+        <div tabIndex={0} role="region" aria-label="Booking Profitability table" className="creamy-card overflow-x-auto text-xs">
           <table className="w-full text-left">
             <thead className="bg-cream-100/70 text-[10px] font-bold uppercase text-cream-600">
               <tr>
@@ -433,7 +459,7 @@ export const ReportsView: React.FC = () => {
 
       {/* 9. Pilgrim List */}
       {activeReport === 'pilgrimList' && (
-        <div className="creamy-card overflow-hidden text-xs">
+        <div tabIndex={0} role="region" aria-label="Pilgrim List table" className="creamy-card overflow-x-auto text-xs">
           <table className="w-full text-left">
             <thead className="bg-cream-100/70 text-[10px] font-bold uppercase text-cream-600">
               <tr>
@@ -461,7 +487,7 @@ export const ReportsView: React.FC = () => {
 
       {/* 10. Booking List */}
       {activeReport === 'bookingList' && (
-        <div className="creamy-card overflow-hidden text-xs">
+        <div tabIndex={0} role="region" aria-label="Booking List table" className="creamy-card overflow-x-auto text-xs">
           <table className="w-full text-left">
             <thead className="bg-cream-100/70 text-[10px] font-bold uppercase text-cream-600">
               <tr>
@@ -489,7 +515,7 @@ export const ReportsView: React.FC = () => {
 
       {/* 11. Air Ticket Sales */}
       {activeReport === 'ticketSales' && (
-        <div className="creamy-card overflow-hidden text-xs">
+        <div tabIndex={0} role="region" aria-label="Air Ticket Sales table" className="creamy-card overflow-x-auto text-xs">
           <table className="w-full text-left">
             <thead className="bg-cream-100/70 text-[10px] font-bold uppercase text-cream-600">
               <tr>
@@ -519,7 +545,7 @@ export const ReportsView: React.FC = () => {
 
       {/* 12. B2B & B2C Summary */}
       {activeReport === 'b2bB2c' && (
-        <div className="creamy-card overflow-hidden text-xs">
+        <div tabIndex={0} role="region" aria-label="B2B and B2C Summary table" className="creamy-card overflow-x-auto text-xs">
           <table className="w-full text-left">
             <thead className="bg-cream-100/70 text-[10px] font-bold uppercase text-cream-600">
               <tr>
@@ -572,7 +598,7 @@ export const ReportsView: React.FC = () => {
 
       {/* 14. Attendance Register */}
       {activeReport === 'attReg' && (
-        <div className="creamy-card overflow-hidden text-xs">
+        <div tabIndex={0} role="region" aria-label="Attendance Register table" className="creamy-card overflow-x-auto text-xs">
           <table className="w-full text-left">
             <thead className="bg-cream-100/70 text-[10px] font-bold uppercase text-cream-600">
               <tr>

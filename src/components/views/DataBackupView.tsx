@@ -1,73 +1,77 @@
-import React, { useState } from 'react';
+import { ticketRows } from '../../ticketCsv';
+import React, { useState, useId } from 'react';
 import { useAccounting } from '../../context/AccountingContext';
-import { Database, Download, Upload, FileSpreadsheet, CheckCircle2, RefreshCw } from 'lucide-react';
+import { Download, Upload, FileSpreadsheet, RefreshCw } from 'lucide-react';
 
 export const DataBackupView: React.FC = () => {
-  const { 
-    exportDatabaseJSON, 
-    importDatabaseJSON, 
-    resetToSampleData, 
-    addSaleInvoice,
+  const {
+    exportDatabaseJSON,
+    importDatabaseJSON,
+    resetToSampleData,
+    importTicketCsvRows,
+    salesInvoices,
+    airTickets,
     parties,
-    showToast 
+    showToast
   } = useAccounting();
 
+  const baseId = useId();
   const [csvText, setCsvText] = useState('');
-
+  const [posting, setPosting] = useState(false);
+  const [importError, setImportError] = useState('');
   // Sample CSV format
   const sampleCsv = `2026-11-21,Al-Baraka Logistics Ltd,EK99ZZ,176-9018293810,MR ZUBAIR ALI,LHE-DXB-JFK,IATA BSP Clearing Center,380000,430000
 2026-11-21,Dr. Zeeshan Akhtar,SV44LL,065-4920194820,MRS ZEESHAN,ISB-JED-ISB,Fly365 Global Consolidators,180000,210000`;
 
   const handleImportCsv = async () => {
+    setImportError('');
     if (!csvText.trim()) {
       showToast('No Data', 'Please paste CSV lines first.', 'warning');
       return;
     }
 
-    const lines = csvText.trim().split('\n');
-    let importedCount = 0;
-
-    for (const line of lines) {
-      const parts = line.split(',').map(p => p.trim());
-      if (parts.length >= 8) {
-        const [date, clientName, pnr, ticketNo, paxName, sector, supplierName, costStr, saleStr] = parts;
-        const costPrice = parseFloat(costStr) || 0;
-        const salePrice = parseFloat(saleStr) || 0;
-
-        // Find or fallback customer
-        const customer = parties.find(p => p.name.toLowerCase().includes(clientName.toLowerCase())) || parties[0];
-        const supplier = parties.find(p => p.name.toLowerCase().includes(supplierName.toLowerCase())) || parties[3];
-
-        await addSaleInvoice({
-          date: date || new Date().toISOString().split('T')[0],
-          dueDate: date || new Date().toISOString().split('T')[0],
-          customerId: customer.id,
-          customerName: customer.name,
-          paymentType: 'CREDIT',
-          paidAmount: 0,
-          notes: 'Bulk imported from Excel CSV',
-          items: [
-            {
-              id: `item-${Date.now()}-${Math.random()}`,
-              serviceType: 'AIR_TICKET',
-              description: `Flight E-Ticket (${sector})`,
-              pnr,
-              ticketNumber: ticketNo,
-              passengerName: paxName,
-              sector,
-              supplierId: supplier.id,
-              costPrice,
-              salePrice,
-              margin: salePrice - costPrice
-            }
-          ]
-        });
-        importedCount++;
-      }
+    if (posting) return;
+    let rows;
+    try {
+      const existing = [
+        ...salesInvoices.flatMap(i => i.items.map(t => t.ticketNumber || '')),
+        ...airTickets.flatMap(t => [
+          t.ticketRef || '',
+          ...(t.passengers || []).map(p => (p.eticket && p.eticket !== 'HOLD' ? p.eticket : '')),
+        ]),
+      ];
+      rows = ticketRows(csvText, parties, existing);
+    } catch (err: any) {
+      const msg = err?.message || String(err);
+      setImportError(msg);
+      showToast('Check CSV', msg, 'error');
+      return;
     }
-
-    setCsvText('');
-    showToast('Import Complete', `${importedCount} ticket invoices imported and posted to ledgers.`);
+    const summary = rows.map(r => [r.ticketNo, r.customer.name, r.supplier.name, r.costPrice, r.salePrice].join(' / '));
+    if (!window.confirm(['Review each ticket, customer, supplier, cost and sale before posting.', ...summary].join('\n'))) return;
+    setPosting(true);
+    try {
+      await importTicketCsvRows(
+        rows.map(({ date, customer, pnr, ticketNo, paxName, sector, supplier, costPrice, salePrice }) => ({
+          date: date || new Date().toISOString().split('T')[0],
+          pnr,
+          ticketNo,
+          paxName,
+          sector,
+          costPrice,
+          salePrice,
+          customerId: customer.id,
+          supplierId: supplier.id,
+        }))
+      );
+      setCsvText('');
+    } catch (err: any) {
+      const msg = err?.message || 'Batch import failed and was rolled back. Fix the indicated row and retry.';
+      setImportError(msg);
+      showToast('Import rolled back', msg, 'error');
+    } finally {
+      setPosting(false);
+    }
   };
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -89,7 +93,7 @@ export const DataBackupView: React.FC = () => {
           Excel / CSV Import & Accounting Data Backup
         </h1>
         <p className="text-xs text-cream-500 mt-1">
-          Bulk import ticket sales from Excel sheets, export complete ledger backups, and restore database.
+          Review ticket imports and export a snapshot of the loaded records.
         </p>
       </div>
 
@@ -106,30 +110,44 @@ export const DataBackupView: React.FC = () => {
             </p>
           </div>
           <button
-            onClick={() => setCsvText(sampleCsv)}
+            type="button"
+            disabled={posting} onClick={() => { setCsvText(sampleCsv); setImportError(''); }}
             className="text-[11px] font-bold text-gold-700 hover:text-gold-900"
           >
             Load Sample CSV
           </button>
         </div>
 
-        <textarea
-          rows={5}
-          value={csvText}
-          onChange={(e) => setCsvText(e.target.value)}
-          placeholder="Paste rows from Excel or CSV here..."
-          className="w-full p-3 font-mono text-xs bg-cream-50/70 border border-cream-200 rounded-xl text-cream-900 focus:outline-none focus:ring-2 focus:ring-gold-500/40"
-        />
+        <div>
+          <label htmlFor={`${baseId}-csv`} className="sr-only">Ticket CSV rows</label>
+          <textarea
+            id={`${baseId}-csv`}
+            name="csvText"
+            rows={5}
+            disabled={posting} value={csvText}
+            onChange={(e) => { setCsvText(e.target.value); setImportError(''); }}
+            placeholder="Paste rows from Excel or CSV here..."
+            aria-invalid={importError ? 'true' : 'false'}
+            className="w-full p-3 font-mono text-xs bg-cream-50/70 border border-cream-200 rounded-xl text-cream-900 focus:outline-none focus:ring-2 focus:ring-gold-500/40"
+          />
+        </div>
+
+        {importError && (
+          <p role="alert" className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold">
+            {importError}
+          </p>
+        )}
 
         <div className="flex justify-between items-center text-xs">
           <span className="text-cream-500">
-            Paste comma-separated rows. Each row creates an invoice and posts to client & supplier ledgers.
+            Paste comma-separated rows. All rows are validated and posted atomically.
           </span>
           <button
-            onClick={handleImportCsv}
-            className="px-4 py-2 rounded-xl bg-gold-500 hover:bg-gold-600 text-white font-bold shadow-creamy active:scale-95 transition-all"
+            type="button"
+            disabled={posting} onClick={handleImportCsv}
+            className="px-4 py-2 rounded-xl bg-gold-500 hover:bg-gold-600 disabled:opacity-60 text-white font-bold shadow-creamy active:scale-95 transition-all"
           >
-            Import Invoices to General Ledger
+            {posting ? 'Importing…' : 'Review Invoices Before Posting'}
           </button>
         </div>
       </div>
@@ -144,18 +162,18 @@ export const DataBackupView: React.FC = () => {
               <Download className="w-4 h-4" />
             </div>
             <div>
-              <h4 className="font-bold text-sm text-cream-950">Export Accounting Database</h4>
-              <p className="text-[11px] text-cream-500">Download complete financial ledger backup (JSON)</p>
+              <h4 className="font-bold text-sm text-cream-950">Export current records</h4>
+              <p className="text-[11px] text-cream-500">Download a JSON snapshot</p>
             </div>
           </div>
           <p className="text-xs text-cream-600">
-            Exports all client ledgers, supplier accounts, invoices, vouchers, and chart of accounts.
+            Includes loaded business data. Settings and sign-in accounts are excluded. Keep a separate server backup.
           </p>
           <button
             onClick={exportDatabaseJSON}
             className="w-full py-2 rounded-xl bg-cream-900 text-gold-300 font-bold text-xs hover:bg-cream-800 shadow-creamy active:scale-95 transition-all"
           >
-            Download JSON Backup File
+            Download JSON Snapshot
           </button>
         </div>
 
@@ -166,15 +184,15 @@ export const DataBackupView: React.FC = () => {
               <Upload className="w-4 h-4" />
             </div>
             <div>
-              <h4 className="font-bold text-sm text-cream-950">Restore Database Backup</h4>
-              <p className="text-[11px] text-cream-500">Restore your financial records from file</p>
+              <h4 className="font-bold text-sm text-cream-950">Inspect JSON snapshot</h4>
+              <p className="text-[11px] text-cream-500">Read-only check</p>
             </div>
           </div>
           <p className="text-xs text-cream-600">
-            Upload any previously saved VoyageLedger JSON backup to restore all khatas and balances.
+            Checks account and party counts locally. No database records will change.
           </p>
           <label className="block w-full py-2 text-center rounded-xl border-2 border-dashed border-cream-300 text-cream-700 font-semibold text-xs hover:bg-cream-50 cursor-pointer transition-colors">
-            <span>Choose JSON File to Restore</span>
+            <span>Check JSON File</span>
             <input type="file" accept=".json" onChange={handleFileUpload} className="hidden" />
           </label>
         </div>
@@ -184,15 +202,15 @@ export const DataBackupView: React.FC = () => {
       {/* Reset sample data */}
       <div className="p-4 rounded-xl bg-cream-100/60 border border-cream-200 flex items-center justify-between text-xs">
         <div>
-          <span className="font-bold text-cream-900 block">Need fresh testing data?</span>
-          <span className="text-cream-500">Reset back to default realistic travel agency records.</span>
+          <span className="font-bold text-cream-900 block">Refresh records</span>
+          <span className="text-cream-500">Reload your current data from the server.</span>
         </div>
         <button
           onClick={resetToSampleData}
           className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-cream-300 bg-white text-cream-800 font-semibold hover:bg-cream-50"
         >
           <RefreshCw className="w-3.5 h-3.5" />
-          <span>Reset Sample Data</span>
+          <span>Refresh from server</span>
         </button>
       </div>
 

@@ -84,6 +84,7 @@ interface AccountingContextType {
 
   // Accounting Mutations
   addSaleInvoice: (invoice: Omit<SaleInvoice, 'id' | 'invoiceNumber' | 'totalCost' | 'totalSale' | 'totalProfit' | 'balanceDue' | 'status'>) => Promise<SaleInvoice>;
+  importTicketCsvRows: (rows: Array<{ date: string; pnr: string; ticketNo: string; paxName: string; sector: string; costPrice: number; salePrice: number; customerId: string; supplierId: string }>) => Promise<{ importedCount: number; invoices: SaleInvoice[] }>;
   addSupplierBill: (bill: Omit<SupplierBill, 'id' | 'billNumber' | 'balanceDue' | 'status'>) => Promise<SupplierBill>;
   addVoucher: (voucher: Omit<Voucher, 'id' | 'voucherNumber'> & { requireApproval?: boolean }) => Promise<Voucher>;
   approveVoucher: (id: string) => Promise<void>;
@@ -335,7 +336,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   };
 
   const formatMoney = (amount: number): string => {
-    return `${currencySymbol} ${Number(amount || 0).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
+    return `${currencySymbol} ${Number(amount || 0).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
   };
 
   // ==================== MUTATIONS ====================
@@ -349,6 +350,18 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     await refreshAll();
     showToast('Invoice Posted', `${res.invoice.invoiceNumber} saved to database.`);
     return res.invoice;
+  };
+
+  const importTicketCsvRows: AccountingContextType['importTicketCsvRows'] = async (rows) => {
+    const res = await withProgress(`Importing ${rows.length} Ticket Invoice(s) Atomically...`, () =>
+      apiRequest<{ importedCount: number; invoices: SaleInvoice[] }>('/api/tickets/import', {
+        method: 'POST',
+        body: JSON.stringify({ rows, branchId: activeBranchId === 'ALL' ? 'br-ho' : activeBranchId }),
+      })
+    );
+    await refreshAll();
+    showToast('Import Complete', `${res.importedCount} ticket invoice(s) posted atomically.`);
+    return res;
   };
 
   const addSupplierBill: AccountingContextType['addSupplierBill'] = async (data) => {
@@ -620,7 +633,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         });
       });
       supplierBills
-        .filter(b => b.supplierId === partyId)
+        .filter(b => b.supplierId === partyId && b.billMode !== 'SETTLEMENT')
         .forEach(b => {
           txs.push({ date: b.date, voucherNo: b.billNumber, type: 'SUPPLIER_BILL', particulars: b.description, debit: 0, credit: b.amount, approvalStatus: 'APPROVED' });
         });
@@ -690,8 +703,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   };
 
   const resetToSampleData = () => {
-    refreshAll().catch(() => {});
-    showToast('Refreshed', 'Synced latest records from server.');
+    refreshAll().then(() => showToast('Refreshed', 'Synced latest records from server.')).catch(() => showToast('Refresh failed', 'Try again.', 'error'));
   };
 
   const exportDatabaseJSON = () => {
@@ -706,19 +718,14 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     a.href = url;
     a.download = `TravelLedger_ERP_Backup_${new Date().toISOString().split('T')[0]}.json`;
     a.click();
-    showToast('Backup Downloaded', 'Full TravelLedger ERP database exported to JSON.');
+    showToast('Snapshot downloaded', 'Currently loaded records exported to JSON.');
   };
 
   const importDatabaseJSON = (jsonStr: string): boolean => {
     try {
       const parsed = JSON.parse(jsonStr);
-      if (parsed.accounts && parsed.parties) {
-        setAccounts(parsed.accounts);
-        setParties(parsed.parties);
-        if (parsed.salesInvoices) setSalesInvoices(parsed.salesInvoices);
-        if (parsed.supplierBills) setSupplierBills(parsed.supplierBills);
-        if (parsed.vouchers) setVouchers(parsed.vouchers);
-        showToast('Preview Restored', 'JSON snapshot loaded into session.');
+      if (Array.isArray(parsed.accounts) && Array.isArray(parsed.parties)) {
+        showToast('Snapshot inspected', parsed.accounts.length+' accounts and '+parsed.parties.length+' parties. No changes made.');
         return true;
       }
       showToast('Invalid File', 'Missing required accounting tables.', 'error');
@@ -742,7 +749,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         activeCurrency, currencySymbol, setActiveCurrency, formatMoney,
         isOperating, operationStatusText, operationProgress, toasts, showToast, dismissToast,
         refreshAll,
-        addSaleInvoice, addSupplierBill, addVoucher, approveVoucher, approveVouchersBulk,
+        addSaleInvoice, importTicketCsvRows, addSupplierBill, addVoucher, approveVoucher, approveVouchersBulk,
         addParty, addAccount,
         createBooking, updateBooking, addPilgrim, updatePilgrim,
         createTicket, updateTicket, createPackage, updatePackage,

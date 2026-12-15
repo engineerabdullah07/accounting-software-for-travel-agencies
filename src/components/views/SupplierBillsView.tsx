@@ -19,7 +19,7 @@ export const SupplierBillsView: React.FC<SupplierBillsViewProps> = ({ onOpenNewB
   );
 
   const totalBillAmount = filteredBills.reduce((acc, b) => acc + b.amount, 0);
-  const totalBalanceDue = filteredBills.reduce((acc, b) => acc + b.balanceDue, 0);
+  const totalBalanceDue = filteredBills.reduce((acc, b) => acc + (b.billMode === 'SETTLEMENT' ? 0 : b.balanceDue), 0);
 
   return (
     <div className="space-y-6 animate-fade-in pb-12">
@@ -97,7 +97,12 @@ export const SupplierBillsView: React.FC<SupplierBillsViewProps> = ({ onOpenNewB
                   <div className="text-[10px] text-cream-400 font-mono">Due: {bill.dueDate}</div>
                 </td>
                 <td className="py-3 px-3 text-cream-700">
-                  {bill.description}
+                  <div>{bill.description}</div>
+                  {bill.billMode === 'SETTLEMENT' && (
+                    <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-cream-100 text-cream-700 text-[10px] font-bold">
+                      AP SETTLEMENT
+                    </span>
+                  )}
                 </td>
                 <td className="py-3 px-3 text-right font-mono font-bold text-cream-950">
                   {formatMoney(bill.amount)}
@@ -120,7 +125,7 @@ export const SupplierBillsView: React.FC<SupplierBillsViewProps> = ({ onOpenNewB
                   </span>
                 </td>
                 <td className="py-3 px-4 text-center">
-                  {bill.balanceDue > 0 && (
+                  {bill.balanceDue > 0 && bill.billMode !== 'SETTLEMENT' && (
                     <button
                       onClick={() => onPayBill(bill)}
                       className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-800 text-[11px] font-semibold border border-rose-200 transition-colors"

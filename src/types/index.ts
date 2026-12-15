@@ -98,6 +98,11 @@ export interface SupplierBill {
   paidAmount: number;
   balanceDue: number;
   status: 'PAID' | 'PARTIAL' | 'UNPAID';
+  billMode?: 'EXPENSE' | 'SETTLEMENT';
+  expenseAccountId?: string;
+  expenseAccountCode?: string;
+  paymentAccountId?: string;
+  paymentAccountCode?: string;
 }
 
 export type VoucherType = 'RV' | 'PV' | 'JV' | 'CN' | 'DN' | 'SV' | 'CRV' | 'BRV' | 'CPV' | 'BPV';
@@ -232,7 +237,7 @@ export interface Pilgrim {
   bookingId: string;
   branchId: string;
   fullName: string;
-  gender: 'MALE' | 'FEMALE';
+  gender: 'MALE' | 'FEMALE' | 'PENDING';
   ageGroup: 'ADULT' | 'CHILD' | 'INFANT';
   passportNo: string;
   passportExpiry: string;

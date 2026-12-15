@@ -1,9 +1,22 @@
 import { db } from './db.mjs';
 import { hashPassword, ROLE_PRESETS } from './auth.mjs';
 
+export function ensureSystemAccounts() {
+  const existing5020 = db.prepare("SELECT id FROM accounts WHERE code = '5020'").get();
+  if (!existing5020) {
+    db.prepare(`
+      INSERT INTO accounts (id, code, name, category, sub_category, branch_id, balance, is_system)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `).run('acc-5020', '5020', 'Ticket / Vendor Cost (COGS)', 'EXPENSE', 'Cost of Services', null, 0, 1);
+  }
+}
+
 export function seedIfEmpty() {
   const userCount = db.prepare('SELECT COUNT(*) AS cnt FROM users').get().cnt;
-  if (userCount > 0) return;
+  if (userCount > 0) {
+    ensureSystemAccounts();
+    return;
+  }
 
   const now = new Date().toISOString();
   const today = now.split('T')[0];
@@ -113,6 +126,8 @@ export function seedIfEmpty() {
     ['acc-4030', '4030', 'Umrah & Hajj Packages Profit', 'INCOME', 'Travel Operating Revenue', null, 480000, 1],
     ['acc-4040', '4040', 'Visa Processing & Service Fees', 'INCOME', 'Travel Operating Revenue', null, 195000, 1],
     ['acc-4050', '4050', 'Ticket Refund & Date Change Charges', 'INCOME', 'Travel Operating Revenue', null, 65000, 1],
+
+    ['acc-5020', '5020', 'Ticket / Vendor Cost (COGS)', 'EXPENSE', 'Cost of Services', null, 0, 1],
 
     ['acc-6010', '6010', 'Office Rent & Utilities', 'EXPENSE', 'Operating Expenses', null, 195000, 1],
     ['acc-6020', '6020', 'Staff Salaries & Incentives', 'EXPENSE', 'Operating Expenses', null, 345000, 1],

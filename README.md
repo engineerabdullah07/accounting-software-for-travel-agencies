@@ -57,14 +57,14 @@ Styled with a luxurious creamy aesthetic, smooth micro-interactions, and live lo
 
 ### 8. Excel / CSV Import & JSON Data Backup
 - **Bulk Paste Import**: Paste ticket sales directly from Excel/CSV to auto-generate invoices and post to ledgers.
-- **Complete Backup & Restore**: Export and restore entire financial books with one click (JSON).
+- **Snapshots**: JSON previews loaded data. For a private full SQLite copy, pause writes and run `node scripts/snapshot.mjs existing.db new-backup.db`. Restore into a new file with `node scripts/snapshot.mjs new-backup.db restored.db`. Validate the copy in staging before any cutover. Protect all copies like the original.
 
 ---
 
 ## Quick Start
 
 ### Prerequisites
-- Node.js (v18+)
+- Node.js (v24+)
 - npm (v9+)
 
 **Live Demo**: [travel.abdullahailab.com](https://travel.abdullahailab.com/) &bull; **Product Page**: [abdullahailab.com/travel-erp/](https://abdullahailab.com/travel-erp/)

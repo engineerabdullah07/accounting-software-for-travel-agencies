@@ -137,6 +137,7 @@ export function initSchema() {
       paid_amount REAL NOT NULL DEFAULT 0,
       balance_due REAL NOT NULL DEFAULT 0,
       notes TEXT DEFAULT '',
+      idempotency_key TEXT,
       created_by TEXT DEFAULT '',
       created_at TEXT NOT NULL
     );
@@ -190,6 +191,7 @@ export function initSchema() {
       segments_json TEXT NOT NULL DEFAULT '[]',
       passengers_json TEXT NOT NULL DEFAULT '[]',
       notes TEXT DEFAULT '',
+      idempotency_key TEXT,
       created_by TEXT DEFAULT '',
       created_at TEXT NOT NULL
     );
@@ -213,6 +215,7 @@ export function initSchema() {
       balance_due REAL NOT NULL DEFAULT 0,
       status TEXT NOT NULL DEFAULT 'UNPAID',
       notes TEXT DEFAULT '',
+      idempotency_key TEXT,
       created_by TEXT DEFAULT '',
       created_at TEXT NOT NULL
     );
@@ -230,6 +233,9 @@ export function initSchema() {
       paid_amount REAL NOT NULL DEFAULT 0,
       balance_due REAL NOT NULL DEFAULT 0,
       status TEXT NOT NULL DEFAULT 'UNPAID',
+      bill_mode TEXT NOT NULL DEFAULT 'EXPENSE',
+      expense_account_id TEXT DEFAULT '',
+      payment_account_id TEXT DEFAULT '',
       created_by TEXT DEFAULT '',
       created_at TEXT NOT NULL
     );
@@ -328,4 +334,21 @@ export function initSchema() {
       created_at TEXT NOT NULL
     );
   `);
+
+  const bookingCols = db.prepare('PRAGMA table_info(bookings)').all().map(c => c.name);
+  if (!bookingCols.includes('idempotency_key')) {
+    db.exec('ALTER TABLE bookings ADD COLUMN idempotency_key TEXT');
+  }
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_bookings_idempotency_key ON bookings(idempotency_key) WHERE idempotency_key IS NOT NULL');
+
+  const billCols = db.prepare('PRAGMA table_info(supplier_bills)').all().map(c => c.name);
+  if (!billCols.includes('bill_mode')) {
+    db.exec("ALTER TABLE supplier_bills ADD COLUMN bill_mode TEXT NOT NULL DEFAULT 'EXPENSE'");
+  }
+  if (!billCols.includes('expense_account_id')) {
+    db.exec("ALTER TABLE supplier_bills ADD COLUMN expense_account_id TEXT DEFAULT ''");
+  }
+  if (!billCols.includes('payment_account_id')) {
+    db.exec("ALTER TABLE supplier_bills ADD COLUMN payment_account_id TEXT DEFAULT ''");
+  }
 }
