@@ -1,6 +1,10 @@
 import crypto from 'node:crypto';
 
-const TOKEN_SECRET = process.env.TRAVELLEDGER_SECRET || 'travelledger-erp-cream-gold-secret-2026';
+const RAW_SECRET = (process.env.TRAVELLEDGER_SECRET || '').trim();
+if (process.env.NODE_ENV === 'production' && RAW_SECRET.length < 24) {
+  throw new Error('FATAL: TRAVELLEDGER_SECRET must be configured (>= 24 chars) in production.');
+}
+const TOKEN_SECRET = RAW_SECRET || 'travelledger-erp-cream-gold-secret-2026';
 
 export function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString('hex');
@@ -35,6 +39,12 @@ export function verifyToken(token) {
   const parts = token.split('.');
   if (parts.length !== 3) return null;
   const [header, body, sig] = parts;
+  try {
+    const parsedHeader = JSON.parse(Buffer.from(header, 'base64url').toString('utf8'));
+    if (!parsedHeader || parsedHeader.alg !== 'HS256') return null;
+  } catch {
+    return null;
+  }
   const expected = crypto.createHmac('sha256', TOKEN_SECRET).update(`${header}.${body}`).digest('base64url');
   const sigBuf = Buffer.from(sig);
   const expBuf = Buffer.from(expected);

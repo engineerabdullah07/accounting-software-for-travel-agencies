@@ -16,8 +16,100 @@ const rootDir = path.resolve(__dirname, '..');
 const distDir = path.join(rootDir, 'dist');
 
 const app = express();
+app.disable('x-powered-by');
 app.set('trust proxy', 1);
-app.use(cors());
+
+const DEFAULT_CORS_ORIGINS = [
+  'https://travel.abdullahailab.com',
+  'https://travelledger-app-production.up.railway.app',
+];
+const configuredOrigins = (process.env.CORS_ORIGINS || '')
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
+const allowedOrigins = new Set([...DEFAULT_CORS_ORIGINS, ...configuredOrigins]);
+const isProd = process.env.NODE_ENV === 'production';
+
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin) return callback(null, true);
+      if (allowedOrigins.has(origin)) return callback(null, true);
+      if (!isProd && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)) {
+        return callback(null, true);
+      }
+      return callback(null, false);
+    },
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key'],
+  }),
+);
+
+// Defense-in-depth HTTP security headers
+app.use((_req, res, next) => {
+  res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader(
+    'Content-Security-Policy',
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'",
+  );
+  next();
+});
+
+// Bounded in-memory rate limiter for auth and public portal endpoints
+const rateLimitStore = new Map();
+const RATE_LIMIT_MAX_KEYS = 10000;
+const RATE_LIMIT_WINDOW_MS = 60_000;
+function checkRateLimit(req, res, bucket, maxReq) {
+  if (process.env.TRAVELLEDGER_DISABLE_RATE_LIMIT === '1') return true;
+  const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+  const key = `${ip}:${bucket}`;
+  const now = Date.now();
+  if (!rateLimitStore.has(key) && rateLimitStore.size >= RATE_LIMIT_MAX_KEYS) {
+    for (const [k, v] of rateLimitStore.entries()) {
+      if (now > v.resetAt) rateLimitStore.delete(k);
+    }
+    while (rateLimitStore.size >= RATE_LIMIT_MAX_KEYS) {
+      const oldest = rateLimitStore.keys().next().value;
+      if (!oldest) break;
+      rateLimitStore.delete(oldest);
+    }
+  }
+  let entry = rateLimitStore.get(key);
+  if (!entry || now > entry.resetAt) {
+    entry = { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS };
+    rateLimitStore.set(key, entry);
+  } else {
+    entry.count += 1;
+  }
+  const remaining = Math.max(0, maxReq - entry.count);
+  const resetSec = Math.max(1, Math.ceil((entry.resetAt - now) / 1000));
+  res.setHeader('X-RateLimit-Limit', String(maxReq));
+  res.setHeader('X-RateLimit-Remaining', String(remaining));
+  res.setHeader('X-RateLimit-Reset', String(resetSec));
+  if (entry.count > maxReq) {
+    res.setHeader('Retry-After', String(resetSec));
+    res.status(429).json({ error: `Too many requests. Try again in ${resetSec}s.` });
+    return false;
+  }
+  return true;
+}
+
+app.use((req, res, next) => {
+  if (req.method === 'POST' && (req.path === '/api/auth/login' || req.path === '/api/auth/change-password')) {
+    if (!checkRateLimit(req, res, 'auth', 10)) return;
+  } else if (req.method === 'GET' && req.path === '/api/portal/track') {
+    if (!checkRateLimit(req, res, 'track', 25)) return;
+  } else if (req.method === 'POST' && (req.path === '/api/portal/book' || req.path === '/api/portal/bookings')) {
+    if (!checkRateLimit(req, res, 'book', 15)) return;
+  }
+  next();
+});
+
 app.use(express.json({ limit: '10mb' }));
 
 const uid = (prefix) => `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
