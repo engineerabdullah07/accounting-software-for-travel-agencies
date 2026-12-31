@@ -78,7 +78,7 @@ export const NewSaleInvoiceModal: React.FC<NewSaleInvoiceModalProps> = ({ isOpen
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 overflow-y-auto animate-fade-in">
-      <div className="bg-white rounded-2xl border border-cream-200 shadow-creamy-lg max-w-2xl w-full p-6 space-y-4 my-8">
+      <div className="bg-white rounded-2xl border border-cream-200 shadow-creamy max-w-2xl w-full p-6 space-y-4 my-8">
         
         <div className="flex items-center justify-between pb-3 border-b border-cream-200">
           <div className="flex items-center gap-2.5">
@@ -252,7 +252,7 @@ export const NewSaleInvoiceModal: React.FC<NewSaleInvoiceModalProps> = ({ isOpen
                 required
                 value={salePrice}
                 onChange={(e) => setSalePrice(Number(e.target.value))}
-                className="w-full px-2.5 py-1.5 bg-white border border-cream-200 rounded-lg font-mono font-extrabold text-gold-900"
+                className="w-full px-2.5 py-1.5 bg-white border border-cream-200 rounded-lg font-mono font-semibold text-gold-900"
               />
             </div>
           </div>
@@ -260,7 +260,7 @@ export const NewSaleInvoiceModal: React.FC<NewSaleInvoiceModalProps> = ({ isOpen
           {/* Profit Calculation Badge */}
           <div className="flex items-center justify-between p-3 rounded-xl bg-cream-100/80 text-xs">
             <span className="font-semibold text-cream-700">Calculated Agency Gross Profit:</span>
-            <span className="font-mono font-extrabold text-sm text-emerald-800">
+            <span className="font-mono font-semibold text-sm text-emerald-800">
               +{formatMoney(margin)}
             </span>
           </div>
@@ -293,7 +293,7 @@ export const NewSaleInvoiceModal: React.FC<NewSaleInvoiceModalProps> = ({ isOpen
 
             <div>
               <label className="text-cream-600 font-semibold block mb-1">Remaining Balance Due</label>
-              <div className="px-2.5 py-1.5 bg-cream-100 rounded-lg font-mono font-extrabold text-amber-900">
+              <div className="px-2.5 py-1.5 bg-cream-100 rounded-lg font-mono font-semibold text-amber-900">
                 {formatMoney(balanceDue)}
               </div>
             </div>
@@ -309,7 +309,7 @@ export const NewSaleInvoiceModal: React.FC<NewSaleInvoiceModalProps> = ({ isOpen
             </button>
             <button
               type="submit"
-              className="px-5 py-2 rounded-xl bg-gold-500 hover:bg-gold-600 text-white font-bold shadow-creamy active:scale-95 transition-all"
+              className="px-5 py-2 rounded-xl bg-gold-500 hover:bg-gold-600 text-white font-bold shadow-creamy transition-colors"
             >
               Post Invoice & Update Ledgers
             </button>

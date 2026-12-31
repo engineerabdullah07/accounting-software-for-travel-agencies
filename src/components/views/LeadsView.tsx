@@ -73,7 +73,7 @@ export const LeadsView: React.FC<LeadsViewProps> = ({ externalOpenNew, onCloseEx
     <div className="space-y-6 animate-fade-in pb-12">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-cream-950 tracking-tight">CRM Leads Pipeline</h1>
+          <h1 className="text-2xl font-semibold text-cream-950 tracking-tight">CRM Leads Pipeline</h1>
           <p className="text-xs text-cream-500 mt-1">
             Kanban & List pipeline across 6 stages with temperature badges, follow-up scheduler, and lead conversion.
           </p>
@@ -103,7 +103,7 @@ export const LeadsView: React.FC<LeadsViewProps> = ({ externalOpenNew, onCloseEx
             return (
               <div key={st.id} className="bg-cream-100/70 border border-cream-200 rounded-2xl p-3 space-y-2.5 min-h-[340px]">
                 <div className="flex items-center justify-between px-1">
-                  <span className="text-xs font-extrabold text-cream-950">{st.label}</span>
+                  <span className="text-xs font-semibold text-cream-950">{st.label}</span>
                   <span className="px-2 py-0.5 rounded-full bg-white text-[10px] font-bold text-cream-700 border border-cream-200">
                     {stageLeads.length}
                   </span>
@@ -117,9 +117,9 @@ export const LeadsView: React.FC<LeadsViewProps> = ({ externalOpenNew, onCloseEx
                     >
                       <div className="flex items-center justify-between gap-1">
                         <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${
-                          l.temperature === 'HOT' ? 'bg-rose-100 text-rose-800' :
-                          l.temperature === 'WARM' ? 'bg-amber-100 text-amber-800' : 'bg-sky-100 text-sky-800'
-                        }`}>
+ l.temperature === 'HOT' ? 'bg-rose-100 text-rose-800' :
+ l.temperature === 'WARM' ? 'bg-amber-100 text-amber-800' : 'bg-sky-100 text-sky-800'
+ }`}>
                           {l.temperature}
                         </span>
                         <span className="text-[10px] text-cream-400 font-semibold">{l.source}</span>
@@ -147,7 +147,7 @@ export const LeadsView: React.FC<LeadsViewProps> = ({ externalOpenNew, onCloseEx
       ) : (
         <div className="creamy-card overflow-hidden">
           <table className="w-full text-left text-xs">
-            <thead className="bg-cream-100/70 border-b border-cream-200 text-cream-600 uppercase text-[10px] font-bold">
+            <thead className="bg-cream-100/70 border-b border-cream-200 text-cream-600 text-[10px] font-bold">
               <tr>
                 <th className="py-3 px-4">Lead</th>
                 <th className="py-3 px-3">Source / Category</th>
@@ -187,9 +187,9 @@ export const LeadsView: React.FC<LeadsViewProps> = ({ externalOpenNew, onCloseEx
       {/* New Lead Modal */}
       {isOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
-          <div className="bg-white rounded-2xl border border-cream-200 shadow-creamy-lg max-w-lg w-full p-6 space-y-4 text-xs">
+          <div className="bg-white rounded-2xl border border-cream-200 shadow-creamy max-w-lg w-full p-6 space-y-4 text-xs">
             <div className="flex justify-between items-center pb-2 border-b">
-              <h3 className="text-base font-extrabold text-cream-950 flex items-center gap-2"><Target className="w-4 h-4 text-gold-600" /> Add CRM Lead</h3>
+              <h3 className="text-base font-semibold text-cream-950 flex items-center gap-2"><Target className="w-4 h-4 text-gold-600" /> Add CRM Lead</h3>
               <button onClick={close}><X className="w-4 h-4" /></button>
             </div>
             <form onSubmit={handleCreate} className="grid grid-cols-2 gap-3">
@@ -251,10 +251,10 @@ export const LeadsView: React.FC<LeadsViewProps> = ({ externalOpenNew, onCloseEx
       {/* Lead Detail & Convert Modal */}
       {selectedLead && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
-          <div className="bg-white rounded-2xl border border-cream-200 shadow-creamy-lg max-w-lg w-full p-6 space-y-4 text-xs">
+          <div className="bg-white rounded-2xl border border-cream-200 shadow-creamy max-w-lg w-full p-6 space-y-4 text-xs">
             <div className="flex justify-between items-center pb-2 border-b">
               <div>
-                <h3 className="text-base font-extrabold text-cream-950">{selectedLead.name}</h3>
+                <h3 className="text-base font-semibold text-cream-950">{selectedLead.name}</h3>
                 <div className="text-cream-500">{selectedLead.phone} • {selectedLead.source} • {selectedLead.category}</div>
               </div>
               <button onClick={() => setSelectedLead(null)}><X className="w-4 h-4" /></button>
@@ -297,7 +297,7 @@ export const LeadsView: React.FC<LeadsViewProps> = ({ externalOpenNew, onCloseEx
                 <input
                   value={noteInput}
                   onChange={e => setNoteInput(e.target.value)}
-                  placeholder="Add call or quote note..."
+                  placeholder="Add call or quote note"
                   className="flex-1 px-3 py-1.5 bg-cream-50 border border-cream-200 rounded-lg"
                 />
                 <button

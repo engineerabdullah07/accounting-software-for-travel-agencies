@@ -47,13 +47,13 @@ export const EmployeesAttendanceView: React.FC<EmployeesAttendanceViewProps> = (
       <div className="space-y-6 animate-fade-in pb-12">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-extrabold text-cream-950 tracking-tight">Employees & Monthly Payroll</h1>
+            <h1 className="text-2xl font-semibold text-cream-950 tracking-tight">Employees & Monthly Payroll</h1>
             <p className="text-xs text-cream-500 mt-1">
               Manage branch staff and pay salaries with automatic Payment Voucher (PV) ledger posting.
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <div className="px-3.5 py-2 rounded-xl bg-cream-100 border border-cream-200 text-xs font-extrabold">
+            <div className="px-3.5 py-2 rounded-xl bg-cream-100 border border-cream-200 text-xs font-semibold">
               Monthly Payroll: {formatMoney(totalPayroll)}
             </div>
             {hasPerm('settings') && (
@@ -73,7 +73,7 @@ export const EmployeesAttendanceView: React.FC<EmployeesAttendanceViewProps> = (
 
         <div className="creamy-card overflow-hidden">
           <table className="w-full text-left text-xs">
-            <thead className="bg-cream-100/70 border-b border-cream-200 text-cream-600 uppercase text-[10px] font-bold">
+            <thead className="bg-cream-100/70 border-b border-cream-200 text-cream-600 text-[10px] font-bold">
               <tr>
                 <th className="py-3 px-4">Staff Name</th>
                 <th className="py-3 px-3">Designation</th>
@@ -112,9 +112,9 @@ export const EmployeesAttendanceView: React.FC<EmployeesAttendanceViewProps> = (
 
         {showAdd && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
-            <div className="bg-white rounded-2xl border border-cream-200 shadow-creamy-lg max-w-md w-full p-6 space-y-4 text-xs">
+            <div className="bg-white rounded-2xl border border-cream-200 shadow-creamy max-w-md w-full p-6 space-y-4 text-xs">
               <div className="flex justify-between items-center pb-2 border-b">
-                <h3 className="text-base font-extrabold flex items-center gap-2"><UserCog className="w-4 h-4 text-gold-600" /> Add Employee</h3>
+                <h3 className="text-base font-semibold flex items-center gap-2"><UserCog className="w-4 h-4 text-gold-600" /> Add Employee</h3>
                 <button onClick={() => setShowAdd(false)}><X className="w-4 h-4" /></button>
               </div>
               <form onSubmit={handleAdd} className="space-y-3">
@@ -144,7 +144,7 @@ export const EmployeesAttendanceView: React.FC<EmployeesAttendanceViewProps> = (
     <div className="space-y-6 animate-fade-in pb-12">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-cream-950 tracking-tight flex items-center gap-2">
+          <h1 className="text-2xl font-semibold text-cream-950 tracking-tight flex items-center gap-2">
             <CalendarCheck className="w-6 h-6 text-gold-600" /> Staff Attendance Register
           </h1>
           <p className="text-xs text-cream-500 mt-1">Mark daily Present, Late, Half Day, Absent, Leave, or Holiday status.</p>
@@ -154,7 +154,7 @@ export const EmployeesAttendanceView: React.FC<EmployeesAttendanceViewProps> = (
 
       <div className="creamy-card overflow-hidden">
         <table className="w-full text-left text-xs">
-          <thead className="bg-cream-100/70 border-b border-cream-200 text-cream-600 uppercase text-[10px] font-bold">
+          <thead className="bg-cream-100/70 border-b border-cream-200 text-cream-600 text-[10px] font-bold">
             <tr>
               <th className="py-3 px-4">Employee</th>
               <th className="py-3 px-3">Designation</th>
@@ -171,10 +171,10 @@ export const EmployeesAttendanceView: React.FC<EmployeesAttendanceViewProps> = (
                   <td className="py-3 px-3 text-cream-600">{emp.designation}</td>
                   <td className="py-3 px-3">
                     <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
-                      rec?.status === 'PRESENT' ? 'bg-emerald-100 text-emerald-800' :
-                      rec?.status === 'LATE' ? 'bg-amber-100 text-amber-800' :
-                      rec?.status === 'ABSENT' ? 'bg-rose-100 text-rose-800' : 'bg-cream-100 text-cream-700'
-                    }`}>
+ rec?.status === 'PRESENT' ? 'bg-emerald-100 text-emerald-800' :
+ rec?.status === 'LATE' ? 'bg-amber-100 text-amber-800' :
+ rec?.status === 'ABSENT' ? 'bg-rose-100 text-rose-800' : 'bg-cream-100 text-cream-700'
+ }`}>
                       {rec?.status || 'NOT MARKED'}
                     </span>
                     {rec?.checkIn && <span className="ml-2 font-mono text-[10px] text-cream-500">In: {rec.checkIn}</span>}
@@ -186,8 +186,8 @@ export const EmployeesAttendanceView: React.FC<EmployeesAttendanceViewProps> = (
                           key={st}
                           onClick={() => markAttendance({ employeeId: emp.id, date: attDate, status: st, checkIn: st === 'PRESENT' ? '09:30' : st === 'LATE' ? '09:55' : '' })}
                           className={`px-2 py-1 rounded text-[10px] font-bold border ${
-                            rec?.status === st ? 'bg-cream-900 text-gold-300 border-cream-900' : 'bg-cream-50 border-cream-200 hover:border-gold-400'
-                          }`}
+ rec?.status === st ? 'bg-cream-900 text-gold-300 border-cream-900' : 'bg-cream-50 border-cream-200 hover:border-gold-400'
+ }`}
                         >
                           {st.replace('_', ' ')}
                         </button>

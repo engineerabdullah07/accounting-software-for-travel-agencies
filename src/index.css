@@ -4,57 +4,55 @@
 
 @layer base {
   body {
-    background-color: #FAF8F5;
-    color: #231B14;
+    background-color: #FAF8F4;
+    color: #1C1917;
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  }
+
+  table {
+    font-variant-numeric: tabular-nums;
   }
 }
 
-/* Creamy Custom Scrollbar */
+.font-mono {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Ledger Paper Scrollbar */
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #F5EFEB;
+  background: #F7F4EE;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #C7B6A1;
+  background: #D6D0C6;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #9C8770;
-}
-
-/* Shimmer Loading Animation */
-.shimmer-bar {
-  background: linear-gradient(
-    90deg,
-    rgba(235, 227, 218, 0.4) 0%,
-    rgba(198, 157, 59, 0.25) 50%,
-    rgba(235, 227, 218, 0.4) 100%
-  );
-  background-size: 200% 100%;
-  animation: shimmer 1.8s infinite linear;
+  background: #A8A29E;
 }
 
 .creamy-glass {
-  background: rgba(250, 248, 245, 0.85);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: rgba(250, 248, 244, 0.92);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 .creamy-card {
   background: #FFFFFF;
-  border: 1px solid #EBE3DA;
-  box-shadow: 0 4px 20px -2px rgba(92, 76, 60, 0.05);
-  border-radius: 1rem;
+  border: 1px solid rgba(28, 25, 23, 0.1);
+  box-shadow: 0 1px 2px rgba(28, 25, 23, 0.04);
+  border-radius: 0.75rem;
 }
 
-/* Smooth Transitions */
+/* Restrained Transitions */
 button, a, input, select {
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-property: color, background-color, border-color, opacity;
+  transition-duration: 150ms;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
 }

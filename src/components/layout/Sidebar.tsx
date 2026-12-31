@@ -63,7 +63,7 @@ interface SidebarProps {
 interface NavItem {
   id: NavTab;
   label: string;
-  icon: React.ComponentType<{ className?: string }>;
+  icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
   badge?: string | number;
   perm?: 'accountsReports' | 'settings' | 'see';
   moduleKey?: 'bookings' | 'pilgrims' | 'tickets' | 'packages' | 'leads' | 'followups' | 'reminders' | 'hr';
@@ -84,13 +84,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, mobil
 
   const navSections: NavSection[] = [
     {
-      title: 'OVERVIEW',
+      title: 'Overview',
       items: [
         { id: 'dashboard', label: 'Executive Dashboard', icon: LayoutDashboard },
       ],
     },
     {
-      title: 'TRAVEL DESK',
+      title: 'Travel Desk',
       items: [
         { id: 'bookings', label: 'Bookings & Umrah', icon: Briefcase, moduleKey: 'bookings' },
         { id: 'pilgrims', label: 'Pilgrims & Visas', icon: UserCheck, moduleKey: 'pilgrims' },
@@ -100,7 +100,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, mobil
       ],
     },
     {
-      title: 'CRM & REMINDERS',
+      title: 'CRM & Reminders',
       items: [
         { id: 'leads', label: 'Leads Pipeline', icon: Target, badge: openLeadsCount || undefined, moduleKey: 'leads' },
         { id: 'followups', label: 'Follow-ups', icon: PhoneCall, moduleKey: 'followups' },
@@ -108,7 +108,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, mobil
       ],
     },
     {
-      title: 'ACCOUNTS & KHATAS',
+      title: 'Accounts & Khatas',
       items: [
         { id: 'vouchers', label: 'Vouchers Center', icon: CreditCard, badge: pendingVouchersCount > 0 ? `${pendingVouchersCount} Pending` : undefined },
         { id: 'bills', label: 'Supplier Bills', icon: FileText },
@@ -118,7 +118,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, mobil
       ],
     },
     {
-      title: 'REPORTS & TEAM',
+      title: 'Reports & Team',
       items: [
         { id: 'reports', label: 'Reports & Statements', icon: Scale, perm: 'accountsReports' },
         { id: 'coa', label: 'Chart of Accounts', icon: BookOpen, perm: 'accountsReports' },
@@ -127,7 +127,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, mobil
       ],
     },
     {
-      title: 'ADMIN & TOOLS',
+      title: 'Admin & Tools',
       items: [
         { id: 'branches', label: 'Branches', icon: GitBranch, perm: 'settings' },
         { id: 'users', label: 'Users & Roles', icon: Shield, perm: 'settings' },
@@ -148,9 +148,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, mobil
     <aside
       className={`${
         mobileOpen ? 'fixed inset-y-0 left-0 z-50 flex' : 'hidden lg:flex'
-      } w-64 bg-white border-r border-cream-200 flex-col shrink-0 min-h-[calc(100vh-4rem)]`}
+      } w-64 bg-[#F7F4EE] border-r border-[#1C1917]/10 flex-col shrink-0 min-h-[calc(100vh-4rem)]`}
     >
-      <div className="p-4 flex-1 space-y-5 overflow-y-auto">
+      <div className="p-3.5 flex-1 space-y-5 overflow-y-auto">
         {navSections.map((section, idx) => {
           const visibleItems = section.items.filter(item => {
             if (item.perm && !hasPerm(item.perm)) return false;
@@ -161,7 +161,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, mobil
 
           return (
             <div key={idx} className="space-y-1">
-              <h3 className="px-3 text-[10px] font-bold text-cream-400 tracking-wider uppercase">
+              <h3 className="px-3 text-[11px] font-medium text-[#78716C] tracking-[0.01em]">
                 {section.title}
               </h3>
               <div className="space-y-0.5">
@@ -172,22 +172,25 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, mobil
                     <button
                       key={item.id}
                       onClick={() => handleSelect(item.id)}
-                      className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
+                      className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs transition-colors ${
                         isActive
-                          ? 'bg-cream-900 text-gold-300 shadow-creamy'
-                          : 'text-cream-700 hover:bg-cream-100 hover:text-cream-950'
+                          ? 'bg-white text-[#1C1917] font-semibold border border-[#1C1917]/10 shadow-creamy'
+                          : 'text-[#57534E] font-medium hover:bg-[#EFECE6]/70 hover:text-[#1C1917] border border-transparent'
                       }`}
                     >
                       <div className="flex items-center gap-2.5 truncate">
-                        <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-gold-400' : 'text-cream-500'}`} />
+                        <Icon
+                          className={`w-4 h-4 shrink-0 ${isActive ? 'text-sage-600' : 'text-[#78716C]'}`}
+                          strokeWidth={1.5}
+                        />
                         <span className="truncate">{item.label}</span>
                       </div>
                       {item.badge !== undefined && (
                         <span
-                          className={`px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 ${
+                          className={`px-1.5 py-0.5 rounded-md text-[10px] font-medium shrink-0 tabular-nums ${
                             isActive
-                              ? 'bg-gold-500/20 text-gold-300 border border-gold-400/30'
-                              : 'bg-amber-50 text-amber-800 border border-amber-200'
+                              ? 'bg-sage-50 text-sage-600 border border-sage-600/20'
+                              : 'bg-[#EFECE6] text-[#57534E] border border-[#1C1917]/10'
                           }`}
                         >
                           {item.badge}
@@ -202,9 +205,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, mobil
         })}
       </div>
 
-      <div className="p-4 border-t border-cream-200 bg-cream-50/60">
-        <div className="text-xs font-bold text-cream-950 truncate">{agencyProfile.agencyName}</div>
-        <p className="text-[11px] text-cream-500 mt-0.5">TravelLedger ERP • Balanced Books</p>
+      <div className="p-4 border-t border-[#1C1917]/10 bg-[#FAF8F4]">
+        <div className="text-xs font-semibold text-[#1C1917] truncate">{agencyProfile.agencyName}</div>
+        <p className="text-[11px] text-[#78716C] mt-0.5">TravelLedger ERP · Balanced Books</p>
       </div>
     </aside>
   );

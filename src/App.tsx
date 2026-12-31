@@ -191,10 +191,10 @@ const MainAppContent: React.FC = () => {
 
   if (isAuthLoading) {
     return (
-      <div className="min-h-screen bg-[#FAF8F5] flex items-center justify-center">
+      <div className="min-h-screen bg-[#FAF8F4] flex items-center justify-center">
         <div className="creamy-card p-6 text-center space-y-2">
-          <div className="text-sm font-extrabold text-cream-950">Loading TravelLedger ERP...</div>
-          <div className="text-xs text-cream-500">Opening your agency workspace</div>
+          <div className="text-sm font-semibold text-[#1C1917]">Loading TravelLedger ERP</div>
+          <div className="text-xs text-[#78716C]">Opening your agency workspace</div>
         </div>
       </div>
     );
@@ -359,7 +359,7 @@ const MainAppContent: React.FC = () => {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overflow-y-auto">
           <div className="bg-white rounded-2xl max-w-xl w-full p-6 space-y-4 my-8 text-xs">
             <div className="flex justify-between items-center pb-3 border-b print:hidden">
-              <span className="font-bold uppercase text-cream-500">Accounting Voucher Printout</span>
+              <span className="font-bold text-cream-500">Accounting Voucher Printout</span>
               <div className="flex gap-2">
                 <button onClick={() => window.print()} className="px-3 py-1.5 rounded-xl bg-gold-500 text-white font-bold flex items-center gap-1">
                   <Printer className="w-3.5 h-3.5" /> Print
@@ -370,11 +370,11 @@ const MainAppContent: React.FC = () => {
             <div className="border-2 border-cream-900 rounded-xl p-5 space-y-3">
               <div className="flex justify-between border-b pb-3">
                 <div>
-                  <h2 className="text-lg font-extrabold">{agencyProfile.agencyName}</h2>
+                  <h2 className="text-lg font-semibold">{agencyProfile.agencyName}</h2>
                   <div className="text-cream-500">{agencyProfile.address} • {agencyProfile.phone}</div>
                 </div>
                 <div className="text-right font-mono">
-                  <div className="font-extrabold text-sm">{activePrintVoucher.voucherNumber}</div>
+                  <div className="font-semibold text-sm">{activePrintVoucher.voucherNumber}</div>
                   <div>Date: {activePrintVoucher.date}</div>
                   <div className="font-bold">{activePrintVoucher.approvalStatus || 'APPROVED'}</div>
                 </div>
@@ -386,7 +386,7 @@ const MainAppContent: React.FC = () => {
                 <div><strong>Method / Ref:</strong> {activePrintVoucher.paymentMethod} {activePrintVoucher.chequeOrRefNo ? `(${activePrintVoucher.chequeOrRefNo})` : ''}</div>
                 <div><strong>Narration:</strong> {activePrintVoucher.narration}</div>
               </div>
-              <div className="pt-3 border-t flex justify-between items-center font-mono text-base font-extrabold">
+              <div className="pt-3 border-t flex justify-between items-center font-mono text-base font-semibold">
                 <span>Amount:</span>
                 <span>{formatMoney(activePrintVoucher.amount)}</span>
               </div>

@@ -40,7 +40,7 @@ export const ChartOfAccountsView: React.FC = () => {
     <div className="space-y-6 animate-fade-in pb-12 max-w-5xl">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-cream-950 tracking-tight">
+          <h1 className="text-2xl font-semibold text-cream-950 tracking-tight">
             Chart of Accounts (COA Manager)
           </h1>
           <p className="text-xs text-cream-500 mt-1">
@@ -50,7 +50,7 @@ export const ChartOfAccountsView: React.FC = () => {
 
         <button
           onClick={() => setShowAddForm(!showAddForm)}
-          className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gold-500 hover:bg-gold-600 text-white font-bold text-xs shadow-creamy active:scale-95 transition-all"
+          className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gold-500 hover:bg-gold-600 text-white font-bold text-xs shadow-creamy transition-colors"
         >
           <Plus className="w-4 h-4 stroke-[2.5]" />
           <span>Add New Account</span>
@@ -131,7 +131,7 @@ export const ChartOfAccountsView: React.FC = () => {
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search GL code or account name..."
+            placeholder="Search GL code or account name"
             className="w-full pl-9 pr-3 py-1.5 text-xs bg-cream-50/60 border border-cream-200 rounded-lg text-cream-900 placeholder-cream-400 focus:outline-none focus:ring-2 focus:ring-gold-500/40"
           />
         </div>
@@ -147,7 +147,7 @@ export const ChartOfAccountsView: React.FC = () => {
           return (
             <div key={cat} className="creamy-card overflow-hidden">
               <div className="bg-cream-100/80 px-4 py-2.5 border-b border-cream-200 flex items-center justify-between">
-                <span className="font-extrabold text-xs text-cream-950 uppercase tracking-wider">
+                <span className="font-semibold text-xs text-cream-950 tracking-[0.01em]">
                   {cat} ({catAccounts.length} ACCOUNTS)
                 </span>
                 <span className="font-mono font-bold text-xs text-cream-900">

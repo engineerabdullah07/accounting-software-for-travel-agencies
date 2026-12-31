@@ -81,7 +81,7 @@ export const ReportsView: React.FC = () => {
   const customers = parties.filter(p => p.type === 'CUSTOMER');
   const suppliers = parties.filter(p => p.type === 'SUPPLIER');
 
-  const reportGroups: Array<{ group: string; items: Array<{ id: ReportId; label: string; icon: React.ComponentType<{ className?: string }> }> }> = [
+  const reportGroups: Array<{ group: string; items: Array<{ id: ReportId; label: string; icon: React.ComponentType<{ className?: string; strokeWidth?: number }> }> }> = [
     {
       group: 'Accounting',
       items: [
@@ -157,17 +157,17 @@ export const ReportsView: React.FC = () => {
     <div className="space-y-6 animate-fade-in pb-12">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 print:hidden">
         <div>
-          <h1 className="text-2xl font-extrabold text-cream-950 tracking-tight">Reports & Financial Statements</h1>
-          <p className="text-xs text-cream-500 mt-1">
+          <h1 className="text-2xl font-semibold text-[#1C1917] tracking-tight">Reports & Financial Statements</h1>
+          <p className="text-xs text-[#78716C] mt-1">
             Audited double-entry statements, travel margin reports, pilgrim manifests, and CRM analytics.
           </p>
         </div>
         <div className="flex gap-2">
-          <button onClick={exportCurrentCsv} className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-cream-200 text-cream-800 text-xs font-semibold hover:bg-cream-100">
-            <Download className="w-4 h-4" /> Export CSV
+          <button onClick={exportCurrentCsv} className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white border border-[#1C1917]/10 text-[#1C1917] text-xs font-medium hover:bg-[#F7F4EE]">
+            <Download className="w-4 h-4 text-[#57534E]" strokeWidth={1.5} /> Export CSV
           </button>
-          <button onClick={() => window.print()} className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-cream-900 text-gold-300 text-xs font-bold shadow-creamy">
-            <Printer className="w-4 h-4" /> Print Report
+          <button onClick={() => window.print()} className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-sage-600 hover:bg-[#144531] text-white text-xs font-medium">
+            <Printer className="w-4 h-4" strokeWidth={1.5} /> Print Report
           </button>
         </div>
       </div>
@@ -176,18 +176,18 @@ export const ReportsView: React.FC = () => {
       <div className="creamy-card p-4 space-y-3 print:hidden">
         {reportGroups.map(grp => (
           <div key={grp.group} className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-cream-400 w-28 shrink-0">{grp.group}</span>
+            <span className="text-[11px] font-medium tracking-[0.01em] text-[#78716C] w-28 shrink-0">{grp.group}</span>
             {grp.items.map(it => {
               const Icon = it.icon;
               return (
                 <button
                   key={it.id}
                   onClick={() => setActiveReport(it.id)}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                    activeReport === it.id ? 'bg-cream-900 text-gold-300 shadow-sm' : 'bg-cream-50 text-cream-700 hover:bg-cream-100'
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                    activeReport === it.id ? 'bg-[#1C1917] text-[#FAF8F4]' : 'bg-[#FAF8F4] text-[#57534E] border border-[#1C1917]/10 hover:bg-[#EFECE6] hover:text-[#1C1917]'
                   }`}
                 >
-                  <Icon className="w-3.5 h-3.5" />
+                  <Icon className="w-3.5 h-3.5" strokeWidth={1.5} />
                   <span>{it.label}</span>
                 </button>
               );
@@ -200,14 +200,14 @@ export const ReportsView: React.FC = () => {
       {activeReport === 'ledger' && (
         <div className="creamy-card p-5 space-y-4 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-base font-extrabold text-cream-950">General Ledger Account Statement</h2>
+            <h2 className="text-base font-semibold text-cream-950">General Ledger Account Statement</h2>
             <select value={selectedAccId} onChange={e => setSelectedAccId(e.target.value)} className="px-3 py-1.5 bg-cream-50 border border-cream-200 rounded-xl font-bold">
               {accounts.map(a => <option key={a.id} value={a.id}>{a.code} - {a.name}</option>)}
             </select>
           </div>
           <div tabIndex={0} role="region" aria-label="Account Ledger table" className="overflow-x-auto">
             <table className="w-full text-left">
-              <thead className="bg-cream-100/70 text-[10px] uppercase font-bold text-cream-600">
+              <thead className="bg-cream-100/70 text-[10px] font-bold text-cream-600">
                 <tr>
                   <th className="py-2.5 px-3">Date</th>
                   <th className="py-2.5 px-3">Voucher #</th>
@@ -239,7 +239,7 @@ export const ReportsView: React.FC = () => {
         <div className="creamy-card overflow-hidden text-xs">
           <div className="p-5 border-b border-cream-200 flex justify-between items-center">
             <div>
-              <h2 className="text-base font-extrabold text-cream-950">Trial Balance Summary</h2>
+              <h2 className="text-base font-semibold text-cream-950">Trial Balance Summary</h2>
               <p className="text-cream-500">Asset & Expense Debits vs Liability, Equity & Revenue Credits</p>
             </div>
             <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold ${isBalanced ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-amber-50 text-amber-900 border border-amber-200'}`}>
@@ -249,7 +249,7 @@ export const ReportsView: React.FC = () => {
           </div>
           <div tabIndex={0} role="region" aria-label="Trial Balance table" className="overflow-x-auto">
             <table className="w-full text-left">
-              <thead className="bg-cream-100/70 text-[10px] font-bold uppercase text-cream-600">
+              <thead className="bg-cream-100/70 text-[10px] font-bold text-cream-600">
                 <tr>
                   <th className="py-2.5 px-4">Code</th>
                   <th className="py-2.5 px-3">Account</th>
@@ -269,9 +269,9 @@ export const ReportsView: React.FC = () => {
                   </tr>
                 ))}
               </tbody>
-              <tfoot className="bg-cream-100 font-extrabold font-mono border-t">
+              <tfoot className="bg-[#F7F4EE] font-semibold font-mono tabular-nums border-t border-[#1C1917]/15">
                 <tr>
-                  <td colSpan={3} className="py-3 px-4 text-right font-sans uppercase">Totals</td>
+                  <td colSpan={3} className="py-3 px-4 text-right font-sans">Totals</td>
                   <td className="py-3 px-3 text-right">{formatMoney(totalDebit)}</td>
                   <td className="py-3 px-4 text-right">{formatMoney(totalCredit)}</td>
                 </tr>
@@ -285,33 +285,33 @@ export const ReportsView: React.FC = () => {
       {activeReport === 'pl' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs">
           <div className="creamy-card p-5 space-y-3">
-            <h3 className="text-sm font-extrabold text-emerald-900 border-b pb-2">Operating Revenue (Income)</h3>
+            <h3 className="text-sm font-semibold text-emerald-900 border-b pb-2">Operating Revenue (Income)</h3>
             {revenues.map(r => (
               <div key={r.id} className="flex justify-between py-1 border-b border-cream-100">
                 <span>{r.code} - {r.name}</span>
                 <span className="font-mono font-bold">{formatMoney(r.balance)}</span>
               </div>
             ))}
-            <div className="flex justify-between pt-2 font-extrabold text-sm text-emerald-900">
+            <div className="flex justify-between pt-2 font-semibold text-sm text-emerald-900">
               <span>Total Revenue</span>
               <span className="font-mono">{formatMoney(totalRevenue)}</span>
             </div>
           </div>
           <div className="creamy-card p-5 space-y-3">
-            <h3 className="text-sm font-extrabold text-rose-900 border-b pb-2">Operating Expenses</h3>
+            <h3 className="text-sm font-semibold text-rose-900 border-b pb-2">Operating Expenses</h3>
             {expenses.map(e => (
               <div key={e.id} className="flex justify-between py-1 border-b border-cream-100">
                 <span>{e.code} - {e.name}</span>
                 <span className="font-mono font-bold">{formatMoney(e.balance)}</span>
               </div>
             ))}
-            <div className="flex justify-between pt-2 font-extrabold text-sm text-rose-900">
+            <div className="flex justify-between pt-2 font-semibold text-sm text-rose-900">
               <span>Total Expenses</span>
               <span className="font-mono">{formatMoney(totalExpenses)}</span>
             </div>
-            <div className="p-3 rounded-xl bg-cream-900 text-gold-300 flex justify-between font-extrabold text-sm mt-3">
+            <div className="p-3 rounded-lg bg-[#1C1917] text-[#FAF8F4] flex justify-between font-semibold text-sm mt-3">
               <span>Net Profit</span>
-              <span className="font-mono">{formatMoney(netProfit)}</span>
+              <span className="font-mono tabular-nums">{formatMoney(netProfit)}</span>
             </div>
           </div>
         </div>
@@ -321,20 +321,20 @@ export const ReportsView: React.FC = () => {
       {activeReport === 'balanceSheet' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs">
           <div className="creamy-card p-5 space-y-2">
-            <h3 className="text-sm font-extrabold text-cream-950 border-b pb-2">Assets</h3>
+            <h3 className="text-sm font-semibold text-cream-950 border-b pb-2">Assets</h3>
             {assets.map(a => (
               <div key={a.id} className="flex justify-between py-1 border-b border-cream-100">
                 <span>{a.name}</span>
                 <span className="font-mono font-bold">{formatMoney(a.balance)}</span>
               </div>
             ))}
-            <div className="flex justify-between pt-2 font-extrabold text-sm">
+            <div className="flex justify-between pt-2 font-semibold text-sm">
               <span>Total Assets</span>
               <span className="font-mono">{formatMoney(totalAssets)}</span>
             </div>
           </div>
           <div className="creamy-card p-5 space-y-2">
-            <h3 className="text-sm font-extrabold text-cream-950 border-b pb-2">Liabilities & Equity</h3>
+            <h3 className="text-sm font-semibold text-cream-950 border-b pb-2">Liabilities & Equity</h3>
             {liabilities.map(l => (
               <div key={l.id} className="flex justify-between py-1 border-b border-cream-100">
                 <span>{l.name}</span>
@@ -351,7 +351,7 @@ export const ReportsView: React.FC = () => {
               <span>Current Period Net Profit</span>
               <span className="font-mono">{formatMoney(netProfit)}</span>
             </div>
-            <div className="flex justify-between pt-2 font-extrabold text-sm">
+            <div className="flex justify-between pt-2 font-semibold text-sm">
               <span>Total Liabilities + Equity</span>
               <span className="font-mono">{formatMoney(totalLiabilities + totalEquity)}</span>
             </div>
@@ -363,7 +363,7 @@ export const ReportsView: React.FC = () => {
       {activeReport === 'recvPay' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs">
           <div className="creamy-card p-5 space-y-2">
-            <h3 className="text-sm font-extrabold text-amber-900 border-b pb-2">Client Receivables ({customers.length})</h3>
+            <h3 className="text-sm font-semibold text-amber-900 border-b pb-2">Client Receivables ({customers.length})</h3>
             {customers.map(c => (
               <div key={c.id} className="flex justify-between py-1.5 border-b border-cream-100">
                 <span>{c.name} <span className="text-[10px] text-cream-400">({c.segment})</span></span>
@@ -372,7 +372,7 @@ export const ReportsView: React.FC = () => {
             ))}
           </div>
           <div className="creamy-card p-5 space-y-2">
-            <h3 className="text-sm font-extrabold text-rose-900 border-b pb-2">Supplier Payables ({suppliers.length})</h3>
+            <h3 className="text-sm font-semibold text-rose-900 border-b pb-2">Supplier Payables ({suppliers.length})</h3>
             {suppliers.map(s => (
               <div key={s.id} className="flex justify-between py-1.5 border-b border-cream-100">
                 <span>{s.name}</span>
@@ -387,12 +387,12 @@ export const ReportsView: React.FC = () => {
       {activeReport === 'daybook' && (
         <div className="creamy-card p-5 space-y-4 text-xs">
           <div className="flex justify-between items-center">
-            <h2 className="text-base font-extrabold text-cream-950">Roznamcha (Day Book)</h2>
+            <h2 className="text-base font-semibold text-cream-950">Roznamcha (Day Book)</h2>
             <input type="date" value={dayBookDate} onChange={e => setDayBookDate(e.target.value)} className="px-3 py-1.5 bg-cream-50 border border-cream-200 rounded-xl font-bold" />
           </div>
           <div tabIndex={0} role="region" aria-label="Day Book table" className="overflow-x-auto">
             <table className="w-full text-left">
-              <thead className="bg-cream-100/70 text-[10px] font-bold uppercase text-cream-600">
+              <thead className="bg-cream-100/70 text-[10px] font-bold text-cream-600">
                 <tr>
                   <th className="py-2.5 px-3">Status</th>
                   <th className="py-2.5 px-3">Voucher #</th>
@@ -421,7 +421,7 @@ export const ReportsView: React.FC = () => {
       {activeReport === 'bkgProfit' && (
         <div tabIndex={0} role="region" aria-label="Booking Profitability table" className="creamy-card overflow-x-auto text-xs">
           <table className="w-full text-left">
-            <thead className="bg-cream-100/70 text-[10px] font-bold uppercase text-cream-600">
+            <thead className="bg-cream-100/70 text-[10px] font-bold text-cream-600">
               <tr>
                 <th className="py-3 px-4">Booking #</th>
                 <th className="py-3 px-3">Client & Package</th>
@@ -450,8 +450,8 @@ export const ReportsView: React.FC = () => {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
           {(['ISSUED', 'APPLIED', 'NOT_APPLIED', 'REJECTED'] as const).map(st => (
             <div key={st} className="creamy-card p-5">
-              <div className="text-[10px] font-bold text-cream-500 uppercase">{st.replace('_', ' ')}</div>
-              <div className="text-2xl font-extrabold mt-1">{pilgrims.filter(p => p.visaStatus === st).length}</div>
+              <div className="text-[10px] font-bold text-cream-500">{st.replace('_', ' ')}</div>
+              <div className="text-2xl font-semibold mt-1">{pilgrims.filter(p => p.visaStatus === st).length}</div>
             </div>
           ))}
         </div>
@@ -461,7 +461,7 @@ export const ReportsView: React.FC = () => {
       {activeReport === 'pilgrimList' && (
         <div tabIndex={0} role="region" aria-label="Pilgrim List table" className="creamy-card overflow-x-auto text-xs">
           <table className="w-full text-left">
-            <thead className="bg-cream-100/70 text-[10px] font-bold uppercase text-cream-600">
+            <thead className="bg-cream-100/70 text-[10px] font-bold text-cream-600">
               <tr>
                 <th className="py-3 px-4">Pilgrim Name</th>
                 <th className="py-3 px-3">Passport #</th>
@@ -489,7 +489,7 @@ export const ReportsView: React.FC = () => {
       {activeReport === 'bookingList' && (
         <div tabIndex={0} role="region" aria-label="Booking List table" className="creamy-card overflow-x-auto text-xs">
           <table className="w-full text-left">
-            <thead className="bg-cream-100/70 text-[10px] font-bold uppercase text-cream-600">
+            <thead className="bg-cream-100/70 text-[10px] font-bold text-cream-600">
               <tr>
                 <th className="py-3 px-4">Booking #</th>
                 <th className="py-3 px-3">Customer</th>
@@ -517,7 +517,7 @@ export const ReportsView: React.FC = () => {
       {activeReport === 'ticketSales' && (
         <div tabIndex={0} role="region" aria-label="Air Ticket Sales table" className="creamy-card overflow-x-auto text-xs">
           <table className="w-full text-left">
-            <thead className="bg-cream-100/70 text-[10px] font-bold uppercase text-cream-600">
+            <thead className="bg-cream-100/70 text-[10px] font-bold text-cream-600">
               <tr>
                 <th className="py-3 px-4">PNR / Ref</th>
                 <th className="py-3 px-3">Airline</th>
@@ -547,7 +547,7 @@ export const ReportsView: React.FC = () => {
       {activeReport === 'b2bB2c' && (
         <div tabIndex={0} role="region" aria-label="B2B and B2C Summary table" className="creamy-card overflow-x-auto text-xs">
           <table className="w-full text-left">
-            <thead className="bg-cream-100/70 text-[10px] font-bold uppercase text-cream-600">
+            <thead className="bg-cream-100/70 text-[10px] font-bold text-cream-600">
               <tr>
                 <th className="py-3 px-4">Client</th>
                 <th className="py-3 px-3">Segment</th>
@@ -581,16 +581,16 @@ export const ReportsView: React.FC = () => {
         <div className="creamy-card p-5 space-y-3 text-xs">
           <div className="grid grid-cols-3 gap-4">
             <div className="p-3 rounded-xl bg-cream-50 border border-cream-200">
-              <div className="text-[10px] font-bold uppercase text-cream-500">Total Leads</div>
-              <div className="text-xl font-extrabold">{leads.length}</div>
+              <div className="text-[10px] font-bold text-cream-500">Total Leads</div>
+              <div className="text-xl font-semibold">{leads.length}</div>
             </div>
             <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
-              <div className="text-[10px] font-bold uppercase text-emerald-700">Won / Converted</div>
-              <div className="text-xl font-extrabold text-emerald-900">{leads.filter(l => l.stage === 'WON').length}</div>
+              <div className="text-[10px] font-bold text-emerald-700">Won / Converted</div>
+              <div className="text-xl font-semibold text-emerald-900">{leads.filter(l => l.stage === 'WON').length}</div>
             </div>
             <div className="p-3 rounded-xl bg-gold-50 border border-gold-200">
-              <div className="text-[10px] font-bold uppercase text-gold-700">Pipeline Value</div>
-              <div className="text-xl font-extrabold font-mono">{formatMoney(leads.reduce((s, l) => s + l.estimatedValue, 0))}</div>
+              <div className="text-[10px] font-bold text-gold-700">Pipeline Value</div>
+              <div className="text-xl font-semibold font-mono">{formatMoney(leads.reduce((s, l) => s + l.estimatedValue, 0))}</div>
             </div>
           </div>
         </div>
@@ -600,7 +600,7 @@ export const ReportsView: React.FC = () => {
       {activeReport === 'attReg' && (
         <div tabIndex={0} role="region" aria-label="Attendance Register table" className="creamy-card overflow-x-auto text-xs">
           <table className="w-full text-left">
-            <thead className="bg-cream-100/70 text-[10px] font-bold uppercase text-cream-600">
+            <thead className="bg-cream-100/70 text-[10px] font-bold text-cream-600">
               <tr>
                 <th className="py-3 px-4">Date</th>
                 <th className="py-3 px-3">Employee</th>

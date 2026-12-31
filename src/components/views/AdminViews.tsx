@@ -50,7 +50,7 @@ export const AdminViews: React.FC<AdminViewProps> = ({ mode }) => {
       <div className="space-y-6 animate-fade-in pb-12">
         <div className="flex justify-between items-center">
           <div>
-            <h1 className="text-2xl font-extrabold text-cream-950 tracking-tight">Branch Offices</h1>
+            <h1 className="text-2xl font-semibold text-cream-950 tracking-tight">Branch Offices</h1>
             <p className="text-xs text-cream-500 mt-1">Branch-level isolation, automatic branch Cash accounts, and performance comparison.</p>
           </div>
           <button onClick={() => setShowAddBr(true)} className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gold-500 text-white font-bold text-xs shadow-creamy">
@@ -69,7 +69,7 @@ export const AdminViews: React.FC<AdminViewProps> = ({ mode }) => {
                 <div className="flex justify-between items-start">
                   <div>
                     <span className="px-2 py-0.5 rounded bg-cream-900 text-gold-300 font-mono font-bold text-[10px]">{br.code}</span>
-                    <h3 className="text-base font-extrabold text-cream-950 mt-1">{br.name}</h3>
+                    <h3 className="text-base font-semibold text-cream-950 mt-1">{br.name}</h3>
                     <div className="text-cream-500">{br.city} • {br.phone}</div>
                   </div>
                   <button
@@ -80,10 +80,10 @@ export const AdminViews: React.FC<AdminViewProps> = ({ mode }) => {
                   </button>
                 </div>
                 <div className="grid grid-cols-4 gap-2 pt-3 border-t border-cream-100 text-center">
-                  <div className="p-2 rounded-lg bg-cream-50"><div className="font-extrabold">{brBookings.length}</div><div className="text-[10px] text-cream-500">Bookings</div></div>
-                  <div className="p-2 rounded-lg bg-cream-50"><div className="font-extrabold">{brPilgrims.length}</div><div className="text-[10px] text-cream-500">Pilgrims</div></div>
-                  <div className="p-2 rounded-lg bg-amber-50"><div className="font-extrabold text-amber-900">{brPending}</div><div className="text-[10px] text-amber-700">Pending</div></div>
-                  <div className="p-2 rounded-lg bg-emerald-50"><div className="font-extrabold font-mono text-emerald-900">{formatMoney(brRev)}</div><div className="text-[10px] text-emerald-700">Volume</div></div>
+                  <div className="p-2 rounded-lg bg-cream-50"><div className="font-semibold">{brBookings.length}</div><div className="text-[10px] text-cream-500">Bookings</div></div>
+                  <div className="p-2 rounded-lg bg-cream-50"><div className="font-semibold">{brPilgrims.length}</div><div className="text-[10px] text-cream-500">Pilgrims</div></div>
+                  <div className="p-2 rounded-lg bg-amber-50"><div className="font-semibold text-amber-900">{brPending}</div><div className="text-[10px] text-amber-700">Pending</div></div>
+                  <div className="p-2 rounded-lg bg-emerald-50"><div className="font-semibold font-mono text-emerald-900">{formatMoney(brRev)}</div><div className="text-[10px] text-emerald-700">Volume</div></div>
                 </div>
               </div>
             );
@@ -94,7 +94,7 @@ export const AdminViews: React.FC<AdminViewProps> = ({ mode }) => {
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
             <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 text-xs">
               <div className="flex justify-between items-center pb-2 border-b">
-                <h3 className="text-base font-extrabold flex items-center gap-2"><GitBranch className="w-4 h-4 text-gold-600" /> New Branch Office</h3>
+                <h3 className="text-base font-semibold flex items-center gap-2"><GitBranch className="w-4 h-4 text-gold-600" /> New Branch Office</h3>
                 <button onClick={() => setShowAddBr(false)}><X className="w-4 h-4" /></button>
               </div>
               <form
@@ -138,7 +138,7 @@ export const AdminViews: React.FC<AdminViewProps> = ({ mode }) => {
       <div className="space-y-6 animate-fade-in pb-12">
         <div className="flex justify-between items-center">
           <div>
-            <h1 className="text-2xl font-extrabold text-cream-950 tracking-tight">Users & Access Control</h1>
+            <h1 className="text-2xl font-semibold text-cream-950 tracking-tight">Users & Access Control</h1>
             <p className="text-xs text-cream-500 mt-1">Manage staff logins, branch assignments, and role-based module permissions.</p>
           </div>
           <button onClick={() => setShowAddUsr(true)} className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gold-500 text-white font-bold text-xs shadow-creamy">
@@ -149,7 +149,7 @@ export const AdminViews: React.FC<AdminViewProps> = ({ mode }) => {
         <div className="creamy-card overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-cream-100/70 border-b text-[10px] font-bold uppercase text-cream-600">
+              <thead className="bg-cream-100/70 border-b text-[10px] font-bold text-cream-600">
                 <tr>
                   <th className="py-3 px-4">User</th>
                   <th className="py-3 px-3">Role / Branch</th>
@@ -196,7 +196,7 @@ export const AdminViews: React.FC<AdminViewProps> = ({ mode }) => {
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
             <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 text-xs">
               <div className="flex justify-between items-center pb-2 border-b">
-                <h3 className="text-base font-extrabold flex items-center gap-2"><Shield className="w-4 h-4 text-gold-600" /> Add Staff User</h3>
+                <h3 className="text-base font-semibold flex items-center gap-2"><Shield className="w-4 h-4 text-gold-600" /> Add Staff User</h3>
                 <button onClick={() => setShowAddUsr(false)}><X className="w-4 h-4" /></button>
               </div>
               <form
@@ -247,7 +247,7 @@ export const AdminViews: React.FC<AdminViewProps> = ({ mode }) => {
       <div className="space-y-6 animate-fade-in pb-12">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-extrabold text-cream-950 tracking-tight flex items-center gap-2">
+            <h1 className="text-2xl font-semibold text-cream-950 tracking-tight flex items-center gap-2">
               <History className="w-6 h-6 text-gold-600" /> Activity Audit Log
             </h1>
             <p className="text-xs text-cream-500 mt-1">Chronological security and accounting audit trail.</p>
@@ -255,13 +255,13 @@ export const AdminViews: React.FC<AdminViewProps> = ({ mode }) => {
           <input
             value={logSearch}
             onChange={e => setLogSearch(e.target.value)}
-            placeholder="Search user, action, or details..."
+            placeholder="Search user, action, or details"
             className="px-3 py-2 bg-white border border-cream-200 rounded-xl text-xs w-full sm:w-72"
           />
         </div>
         <div className="creamy-card overflow-hidden text-xs">
           <table className="w-full text-left">
-            <thead className="bg-cream-100/70 border-b text-[10px] font-bold uppercase text-cream-600">
+            <thead className="bg-cream-100/70 border-b text-[10px] font-bold text-cream-600">
               <tr>
                 <th className="py-2.5 px-4">Time</th>
                 <th className="py-2.5 px-3">User</th>
@@ -294,7 +294,7 @@ export const AdminViews: React.FC<AdminViewProps> = ({ mode }) => {
     return (
       <div className="space-y-6 animate-fade-in pb-12 max-w-4xl">
         <div>
-          <h1 className="text-2xl font-extrabold text-cream-950 tracking-tight flex items-center gap-2">
+          <h1 className="text-2xl font-semibold text-cream-950 tracking-tight flex items-center gap-2">
             <Settings className="w-6 h-6 text-gold-600" /> Agency Settings & Module Customization
           </h1>
           <p className="text-xs text-cream-500 mt-1">Configure company details, invoice bank terms, WhatsApp reminder templates, and visible sidebar modules.</p>
@@ -339,7 +339,7 @@ export const AdminViews: React.FC<AdminViewProps> = ({ mode }) => {
           </div>
 
           <div className="creamy-card p-5 space-y-3">
-            <h3 className="font-extrabold text-sm text-cream-950">Enabled Modules</h3>
+            <h3 className="font-semibold text-sm text-cream-950">Enabled Modules</h3>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               {Object.entries(mods).map(([k, val]) => (
                 <label key={k} className="flex items-center gap-2 p-2.5 rounded-xl bg-cream-50 border border-cream-200 font-bold capitalize cursor-pointer">
@@ -374,7 +374,7 @@ export const AdminViews: React.FC<AdminViewProps> = ({ mode }) => {
   return (
     <div className="space-y-6 animate-fade-in pb-12 max-w-4xl">
       <div>
-        <h1 className="text-2xl font-extrabold text-cream-950 tracking-tight flex items-center gap-2">
+        <h1 className="text-2xl font-semibold text-cream-950 tracking-tight flex items-center gap-2">
           <HelpCircle className="w-6 h-6 text-gold-600" /> TravelLedger Operations Guide
         </h1>
         <p className="text-xs text-cream-500 mt-1">Quick reference for travel desk bookings, approvals, and double-entry accounting.</p>
@@ -387,7 +387,7 @@ export const AdminViews: React.FC<AdminViewProps> = ({ mode }) => {
           { q: 'How do clients book or check Visa Status online?', a: 'Share the Portal link (#/book for online package requests, #/track for self-service booking & visa status lookup by Booking # + Mobile).' },
         ].map((g, i) => (
           <div key={i} className="creamy-card p-5 space-y-1.5">
-            <h3 className="font-extrabold text-sm text-cream-950">{g.q}</h3>
+            <h3 className="font-semibold text-sm text-cream-950">{g.q}</h3>
             <p className="text-cream-600 leading-relaxed">{g.a}</p>
           </div>
         ))}

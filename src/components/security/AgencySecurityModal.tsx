@@ -56,7 +56,7 @@ export const AgencySecurityModal: React.FC<AgencySecurityModalProps> = ({
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
     if (pinCode.length !== 4 || !/^\d+$/.test(pinCode)) {
-      alert('PIN Code must be exactly 4 numeric digits!');
+      alert('PIN Code must be exactly 4 numeric digits.');
       return;
     }
     updateAgencyProfile({
@@ -74,7 +74,7 @@ export const AgencySecurityModal: React.FC<AgencySecurityModalProps> = ({
 
   const handleConfirmWipe = () => {
     if (!newAgencyNameInput.trim()) {
-      alert('Please enter your agency name!');
+      alert('Please enter your agency name.');
       return;
     }
     clearDataForNewAgency(newAgencyNameInput, newAgencyPinInput);
@@ -84,28 +84,28 @@ export const AgencySecurityModal: React.FC<AgencySecurityModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-cream-950/50 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto animate-fade-in">
-      <div className="w-full max-w-2xl bg-white rounded-2xl shadow-creamy-lg border border-cream-200 overflow-hidden my-8">
+      <div className="w-full max-w-2xl bg-white rounded-xl shadow-creamy border border-[#1C1917]/10 overflow-hidden my-8">
         
         {/* Header */}
-        <div className="px-6 py-4 bg-cream-900 text-white flex items-center justify-between border-b border-cream-800">
+        <div className="px-6 py-4 bg-[#1C1917] text-white flex items-center justify-between border-b border-[#1C1917]/15">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-gold-500/20 text-gold-400 flex items-center justify-center border border-gold-500/30">
-              <ShieldCheck className="w-5 h-5 text-gold-400" />
+            <div className="w-9 h-9 rounded-lg bg-white/10 text-[#FAF8F4] flex items-center justify-center border border-white/15">
+              <ShieldCheck className="w-5 h-5" strokeWidth={1.5} />
             </div>
             <div>
-              <h2 className="text-base font-bold text-cream-50">
+              <h2 className="text-base font-semibold text-[#FAF8F4]">
                 Agency Profile & Device Security
               </h2>
-              <p className="text-xs text-cream-400 font-mono">
+              <p className="text-xs text-[#B8B0A4] font-mono tabular-nums">
                 Hardware Vault: {deviceFingerprint}
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-lg bg-cream-800 hover:bg-cream-700 text-cream-400 hover:text-white flex items-center justify-center transition-colors"
+            className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-[#B8B0A4] hover:text-white flex items-center justify-center transition-colors"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" strokeWidth={1.5} />
           </button>
         </div>
 
@@ -125,7 +125,7 @@ export const AgencySecurityModal: React.FC<AgencySecurityModalProps> = ({
           
           {/* Section 1: Agency Business Details */}
           <div>
-            <h3 className="text-xs font-bold text-cream-900 uppercase tracking-wider mb-3 flex items-center gap-2">
+            <h3 className="text-xs font-bold text-cream-900 tracking-[0.01em] mb-3 flex items-center gap-2">
               <Building2 className="w-4 h-4 text-gold-600" />
               Agency Details (Printed on Invoices & Statements)
             </h3>
@@ -209,7 +209,7 @@ export const AgencySecurityModal: React.FC<AgencySecurityModalProps> = ({
 
           {/* Section 2: Security PIN & Hardware Fingerprint */}
           <div className="pt-4 border-t border-cream-200">
-            <h3 className="text-xs font-bold text-cream-900 uppercase tracking-wider mb-3 flex items-center gap-2">
+            <h3 className="text-xs font-bold text-cream-900 tracking-[0.01em] mb-3 flex items-center gap-2">
               <KeyRound className="w-4 h-4 text-gold-600" />
               Vault Security & Hardware Lock
             </h3>
@@ -224,7 +224,7 @@ export const AgencySecurityModal: React.FC<AgencySecurityModalProps> = ({
                   maxLength={4}
                   value={pinCode}
                   onChange={(e) => setPinCode(e.target.value.replace(/\D/g, ''))}
-                  className="w-full px-3 py-2 text-sm font-mono tracking-widest bg-cream-50/50 border border-cream-300 rounded-lg text-cream-950"
+                  className="w-full px-3 py-2 text-sm font-mono tracking-normal bg-cream-50/50 border border-cream-300 rounded-lg text-cream-950"
                   placeholder="1234"
                 />
                 <span className="text-[11px] text-cream-500 mt-1 block">
@@ -253,7 +253,7 @@ export const AgencySecurityModal: React.FC<AgencySecurityModalProps> = ({
 
           {/* Section 3: Offline Desktop App Installation */}
           <div className="pt-4 border-t border-cream-200">
-            <h3 className="text-xs font-bold text-cream-900 uppercase tracking-wider mb-2 flex items-center gap-2">
+            <h3 className="text-xs font-bold text-cream-900 tracking-[0.01em] mb-2 flex items-center gap-2">
               <Smartphone className="w-4 h-4 text-gold-600" />
               Download & Install as Offline Desktop App
             </h3>
@@ -270,9 +270,9 @@ export const AgencySecurityModal: React.FC<AgencySecurityModalProps> = ({
                 <button
                   type="button"
                   onClick={onPromptInstall}
-                  className="px-4 py-2 rounded-xl bg-gold-600 hover:bg-gold-700 text-white font-bold text-xs shadow-creamy shrink-0"
+                  className="px-4 py-2 rounded-lg bg-sage-600 hover:bg-[#144531] text-white font-medium text-xs shrink-0"
                 >
-                  📥 Install App Now
+                  Install desktop app
                 </button>
               ) : (
                 <div className="text-[11px] font-semibold text-gold-800 bg-white/70 px-3 py-1.5 rounded-lg border border-gold-200 shrink-0">
@@ -329,7 +329,7 @@ export const AgencySecurityModal: React.FC<AgencySecurityModalProps> = ({
                         value={newAgencyPinInput}
                         onChange={(e) => setNewAgencyPinInput(e.target.value.replace(/\D/g, ''))}
                         placeholder="1234"
-                        className="w-full px-3 py-1.5 text-xs bg-white border border-rose-300 rounded-lg text-cream-950 font-mono tracking-widest"
+                        className="w-full px-3 py-1.5 text-xs bg-white border border-rose-300 rounded-lg text-cream-950 font-mono tracking-normal"
                       />
                     </div>
                   </div>
@@ -337,9 +337,9 @@ export const AgencySecurityModal: React.FC<AgencySecurityModalProps> = ({
                     <button
                       type="button"
                       onClick={handleConfirmWipe}
-                      className="px-4 py-2 rounded-lg bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold transition-all shadow-sm"
+                      className="px-4 py-2 rounded-lg bg-rose-700 hover:bg-rose-800 text-white text-xs font-medium transition-colors"
                     >
-                      ⚠️ Yes, Wipe Demo & Create Clean Workspace
+                      Confirm wipe and create clean workspace
                     </button>
                   </div>
                 </div>
@@ -371,9 +371,9 @@ export const AgencySecurityModal: React.FC<AgencySecurityModalProps> = ({
             <button
               type="button"
               onClick={handleSaveProfile}
-              className="flex items-center gap-1.5 px-5 py-2 rounded-lg bg-gold-500 hover:bg-gold-600 text-white text-xs font-bold shadow-creamy transition-all"
+              className="flex items-center gap-1.5 px-5 py-2 rounded-lg bg-sage-600 hover:bg-[#144531] text-white text-xs font-medium transition-colors"
             >
-              <Save className="w-3.5 h-3.5" />
+              <Save className="w-4 h-4" strokeWidth={1.5} />
               Save Changes
             </button>
           </div>

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useAccounting } from '../../context/AccountingContext';
-import { Building2, KeyRound, Eye, EyeOff, ArrowRight, Globe, SearchCheck, ShieldCheck, Sparkles } from 'lucide-react';
+import { Building2, KeyRound, Eye, EyeOff, ArrowRight, Globe, SearchCheck, ShieldCheck } from 'lucide-react';
 
 interface LoginViewProps {
   onOpenPortal: (mode: 'book' | 'track') => void;
@@ -29,19 +29,19 @@ export const LoginView: React.FC<LoginViewProps> = ({ onOpenPortal }) => {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF8F5] flex flex-col justify-between p-4 sm:p-8">
+    <div className="min-h-screen bg-[#F7F4EE] flex flex-col justify-between p-4 sm:p-8 text-[#1C1917]">
       {/* Top Bar */}
-      <div className="max-w-6xl w-full mx-auto flex items-center justify-between">
+      <div className="max-w-5xl w-full mx-auto flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="w-10 h-10 rounded-xl bg-cream-900 text-gold-400 flex items-center justify-center shadow-creamy">
-            <Building2 className="w-5 h-5" />
+          <div className="w-9 h-9 rounded-lg bg-[#1C1917] text-[#FAF8F4] flex items-center justify-center">
+            <Building2 className="w-4 h-4" strokeWidth={1.5} />
           </div>
           <div>
-            <div className="font-extrabold text-base text-cream-950 tracking-tight">
-              TravelLedger <span className="text-gold-600">ERP</span>
+            <div className="font-semibold text-sm text-[#1C1917] tracking-tight">
+              TravelLedger ERP
             </div>
-            <div className="text-[11px] text-cream-500 font-medium">
-              {agencyProfile.agencyName} • Travel & Accounting Workspace
+            <div className="text-[11px] text-[#78716C] font-normal">
+              {agencyProfile.agencyName} · Travel & Accounting Workspace
             </div>
           </div>
         </div>
@@ -50,17 +50,17 @@ export const LoginView: React.FC<LoginViewProps> = ({ onOpenPortal }) => {
           <button
             type="button"
             onClick={() => onOpenPortal('book')}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-cream-200 text-cream-800 hover:border-gold-400 text-xs font-bold shadow-sm transition-all"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-[#1C1917]/10 text-[#1C1917] hover:bg-[#FAF8F4] text-xs font-medium transition-colors"
           >
-            <Globe className="w-3.5 h-3.5 text-gold-600" />
+            <Globe className="w-4 h-4 text-[#57534E]" strokeWidth={1.5} />
             <span>Packages Portal</span>
           </button>
           <button
             type="button"
             onClick={() => onOpenPortal('track')}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-cream-200 text-cream-800 hover:border-gold-400 text-xs font-bold shadow-sm transition-all"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-[#1C1917]/10 text-[#1C1917] hover:bg-[#FAF8F4] text-xs font-medium transition-colors"
           >
-            <SearchCheck className="w-3.5 h-3.5 text-emerald-600" />
+            <SearchCheck className="w-4 h-4 text-sage-600" strokeWidth={1.5} />
             <span>Track Booking</span>
           </button>
         </div>
@@ -68,61 +68,61 @@ export const LoginView: React.FC<LoginViewProps> = ({ onOpenPortal }) => {
 
       {/* Main Split Card */}
       <div className="max-w-5xl w-full mx-auto my-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        {/* Left Brand Panel */}
-        <div className="lg:col-span-7 bg-gradient-to-br from-cream-900 via-cream-800 to-cream-950 rounded-3xl p-8 text-white shadow-creamy-lg flex flex-col justify-between border border-cream-700/40">
+        {/* Left Ledger Editorial Panel */}
+        <div className="lg:col-span-7 bg-[#FFFFFF] rounded-xl p-8 border border-[#1C1917]/10 shadow-creamy flex flex-col justify-between">
           <div className="space-y-4">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-gold-500/20 text-gold-300 border border-gold-400/30 uppercase tracking-wider">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              TravelLedger ERP • Multi-Branch Edition
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium bg-[#F7F4EE] text-[#57534E] border border-[#1C1917]/10">
+              <ShieldCheck className="w-4 h-4 text-sage-600" strokeWidth={1.5} />
+              Multi-Branch Travel Ledger
             </span>
-            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight text-cream-50">
-              Complete travel agency operations & <span className="text-gold-400">double-entry books</span> in one place.
+            <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight leading-snug text-[#1C1917]">
+              Double-entry travel accounting, ticketing, and Umrah dispatch in one register.
             </h1>
-            <p className="text-sm text-cream-300 leading-relaxed max-w-lg">
+            <p className="text-sm text-[#57534E] leading-relaxed max-w-lg">
               Manage Umrah & tour bookings, pilgrim visas, GDS air ticketing, client khatas, maker-checker vouchers, CRM pipelines, and financial statements across every branch.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-8 pt-6 border-t border-white/10 text-xs">
-            <div className="p-3.5 rounded-xl bg-white/5 border border-white/10">
-              <div className="text-gold-300 font-extrabold text-sm">Multi-Branch</div>
-              <div className="text-cream-400 text-[11px] mt-0.5">Branch-isolated ledgers</div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-8 pt-6 border-t border-[#1C1917]/10 text-xs">
+            <div className="p-3.5 rounded-lg bg-[#FAF8F4] border border-[#1C1917]/10">
+              <div className="text-[#1C1917] font-semibold text-xs">Multi-Branch</div>
+              <div className="text-[#78716C] text-[11px] mt-1">Branch-isolated ledgers</div>
             </div>
-            <div className="p-3.5 rounded-xl bg-white/5 border border-white/10">
-              <div className="text-emerald-300 font-extrabold text-sm">Balanced Books</div>
-              <div className="text-cream-400 text-[11px] mt-0.5">Trial Balance & P&L</div>
+            <div className="p-3.5 rounded-lg bg-[#FAF8F4] border border-[#1C1917]/10">
+              <div className="text-[#1C1917] font-semibold text-xs">Balanced Books</div>
+              <div className="text-[#78716C] text-[11px] mt-1">Trial Balance & P&L</div>
             </div>
-            <div className="p-3.5 rounded-xl bg-white/5 border border-white/10">
-              <div className="text-sky-300 font-extrabold text-sm">Client Portal</div>
-              <div className="text-cream-400 text-[11px] mt-0.5">Online booking & tracking</div>
+            <div className="p-3.5 rounded-lg bg-[#FAF8F4] border border-[#1C1917]/10">
+              <div className="text-[#1C1917] font-semibold text-xs">Client Portal</div>
+              <div className="text-[#78716C] text-[11px] mt-1">Online booking & tracking</div>
             </div>
           </div>
         </div>
 
         {/* Right Sign-In Form */}
-        <div className="lg:col-span-5 creamy-card p-7 sm:p-8 flex flex-col justify-center">
+        <div className="lg:col-span-5 bg-white rounded-xl border border-[#1C1917]/10 shadow-creamy p-7 sm:p-8 flex flex-col justify-center">
           <div className="mb-6">
-            <h2 className="text-xl font-extrabold text-cream-950">Sign In</h2>
-            <p className="text-xs text-cream-500 mt-1">
+            <h2 className="text-lg font-semibold text-[#1C1917]">Sign in</h2>
+            <p className="text-xs text-[#78716C] mt-1">
               Access your agency desk with your staff username and password.
             </p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="text-xs font-bold text-cream-700 block mb-1.5">Username</label>
+              <label className="text-xs font-medium text-[#57534E] block mb-1.5">Username</label>
               <input
                 type="text"
                 required
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="Enter username"
-                className="w-full px-3.5 py-2.5 text-sm bg-cream-50 border border-cream-200 rounded-xl text-cream-950 font-semibold focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500"
+                className="w-full px-3.5 py-2 text-sm bg-[#FAF8F4] border border-[#1C1917]/15 rounded-lg text-[#1C1917] font-medium focus:outline-none focus:ring-2 focus:ring-sage-600/20 focus:border-sage-600"
               />
             </div>
 
             <div>
-              <label className="text-xs font-bold text-cream-700 block mb-1.5">Password</label>
+              <label className="text-xs font-medium text-[#57534E] block mb-1.5">Password</label>
               <div className="relative">
                 <input
                   type={showPass ? 'text' : 'password'}
@@ -130,14 +130,14 @@ export const LoginView: React.FC<LoginViewProps> = ({ onOpenPortal }) => {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter password"
-                  className="w-full pl-3.5 pr-10 py-2.5 text-sm bg-cream-50 border border-cream-200 rounded-xl text-cream-950 font-semibold focus:outline-none focus:ring-2 focus:ring-gold-500/40 focus:border-gold-500"
+                  className="w-full pl-3.5 pr-10 py-2 text-sm bg-[#FAF8F4] border border-[#1C1917]/15 rounded-lg text-[#1C1917] font-medium focus:outline-none focus:ring-2 focus:ring-sage-600/20 focus:border-sage-600"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPass(!showPass)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-cream-400 hover:text-cream-700"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#78716C] hover:text-[#1C1917]"
                 >
-                  {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  {showPass ? <EyeOff className="w-4 h-4" strokeWidth={1.5} /> : <Eye className="w-4 h-4" strokeWidth={1.5} />}
                 </button>
               </div>
             </div>
@@ -145,32 +145,31 @@ export const LoginView: React.FC<LoginViewProps> = ({ onOpenPortal }) => {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-cream-900 hover:bg-cream-950 text-gold-300 font-bold text-sm shadow-creamy active:scale-[0.99] transition-all disabled:opacity-60"
+              className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg bg-sage-600 hover:bg-[#144531] text-white font-medium text-sm transition-colors disabled:opacity-60"
             >
-              <KeyRound className="w-4 h-4" />
-              <span>{submitting ? 'Signing In...' : 'Sign In to Workspace'}</span>
-              <ArrowRight className="w-4 h-4" />
+              <KeyRound className="w-4 h-4" strokeWidth={1.5} />
+              <span>{submitting ? 'Signing in' : 'Sign in to workspace'}</span>
+              <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
             </button>
           </form>
 
-          <div className="mt-5 pt-4 border-t border-cream-200 flex items-center justify-between gap-2">
-            <span className="text-[11px] text-cream-500">Testing locally?</span>
+          <div className="mt-5 pt-4 border-t border-[#1C1917]/10 flex items-center justify-between gap-2">
+            <span className="text-[11px] text-[#78716C]">Testing locally</span>
             <button
               type="button"
               disabled={submitting}
               onClick={handleQuickDemo}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gold-50 hover:bg-gold-100 border border-gold-300 text-gold-900 text-xs font-bold transition-all"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F7F4EE] hover:bg-[#EFECE6] border border-[#1C1917]/10 text-[#1C1917] text-xs font-medium transition-colors"
             >
-              <Sparkles className="w-3.5 h-3.5 text-gold-600" />
-              <span>Quick Admin Sign-In</span>
+              <span>Quick admin sign-in</span>
             </button>
           </div>
         </div>
       </div>
 
       {/* Footer */}
-      <div className="max-w-6xl w-full mx-auto text-center text-[11px] text-cream-500">
-        TravelLedger ERP • Cream & Gold Edition
+      <div className="max-w-5xl w-full mx-auto text-center text-[11px] text-[#78716C]">
+        TravelLedger ERP · Double-Entry Travel Accounting
       </div>
     </div>
   );

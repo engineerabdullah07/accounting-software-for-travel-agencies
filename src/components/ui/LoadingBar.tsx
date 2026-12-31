@@ -9,20 +9,20 @@ export const LoadingBar: React.FC = () => {
 
   return (
     <div className="fixed top-0 left-0 right-0 z-50 pointer-events-none">
-      {/* Creamy Progress Line */}
-      <div className="h-1.5 w-full bg-cream-200/60 overflow-hidden backdrop-blur-sm">
+      {/* Progress Line */}
+      <div className="h-1 w-full bg-[#EFECE6] overflow-hidden">
         <div
-          className="h-full bg-gradient-to-r from-gold-400 via-amber-500 to-gold-600 transition-all duration-300 ease-out shadow-sm"
+          className="h-full bg-sage-600 transition-[width] duration-300 ease-out"
           style={{ width: `${Math.max(operationProgress, 12)}%` }}
         />
       </div>
 
-      {/* Floating Creamy Status Badge */}
+      {/* Status Badge */}
       <div className="flex justify-center pt-2">
-        <div className="flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-cream-900/90 text-gold-200 text-xs font-medium tracking-wide shadow-creamy-lg backdrop-blur-md border border-gold-500/30 animate-fade-in">
-          <Loader2 className="w-3.5 h-3.5 animate-spin text-gold-400" />
-          <span>{operationStatusText || 'Processing financial transaction...'}</span>
-          <span className="text-gold-400 font-mono text-[11px] font-semibold">{operationProgress}%</span>
+        <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#1C1917] text-[#FAF8F4] text-xs font-medium border border-[#1C1917]/15 shadow-creamy animate-fade-in">
+          <Loader2 className="w-3.5 h-3.5 animate-spin text-gold-300" strokeWidth={1.5} />
+          <span>{operationStatusText || 'Processing financial transaction'}</span>
+          <span className="text-[#D8C294] font-mono text-[11px] font-medium tabular-nums">{operationProgress}%</span>
         </div>
       </div>
     </div>

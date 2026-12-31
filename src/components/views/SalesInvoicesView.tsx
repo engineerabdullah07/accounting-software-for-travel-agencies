@@ -50,7 +50,7 @@ export const SalesInvoicesView: React.FC<SalesInvoicesViewProps> = ({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-cream-950 tracking-tight">
+          <h1 className="text-2xl font-semibold text-cream-950 tracking-tight">
             Sales Invoicing & Billing
           </h1>
           <p className="text-xs text-cream-500 mt-1">
@@ -60,7 +60,7 @@ export const SalesInvoicesView: React.FC<SalesInvoicesViewProps> = ({
 
         <button
           onClick={onOpenNewSale}
-          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gold-500 hover:bg-gold-600 text-white font-bold text-xs shadow-creamy active:scale-95 transition-all self-start sm:self-auto"
+          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gold-500 hover:bg-gold-600 text-white font-bold text-xs shadow-creamy transition-colors self-start sm:self-auto"
         >
           <Plus className="w-4 h-4 stroke-[2.5]" />
           <span>New Sales Invoice</span>
@@ -70,18 +70,18 @@ export const SalesInvoicesView: React.FC<SalesInvoicesViewProps> = ({
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="creamy-card p-4">
-          <div className="text-[11px] font-bold text-cream-500 uppercase">Total Sales Billed</div>
-          <div className="text-xl font-extrabold text-cream-950 mt-1">{formatMoney(totalSales)}</div>
+          <div className="text-[11px] font-bold text-cream-500">Total Sales Billed</div>
+          <div className="text-xl font-semibold text-cream-950 mt-1">{formatMoney(totalSales)}</div>
           <div className="text-[10px] text-cream-400 mt-0.5">Across {filteredInvoices.length} invoices</div>
         </div>
         <div className="creamy-card p-4">
-          <div className="text-[11px] font-bold text-cream-500 uppercase">Gross Agency Margin (Profit)</div>
-          <div className="text-xl font-extrabold text-emerald-800 mt-1">{formatMoney(totalProfit)}</div>
+          <div className="text-[11px] font-bold text-cream-500">Gross Agency Margin (Profit)</div>
+          <div className="text-xl font-semibold text-emerald-800 mt-1">{formatMoney(totalProfit)}</div>
           <div className="text-[10px] text-emerald-700 font-semibold mt-0.5">Earned after paying supplier costs</div>
         </div>
         <div className="creamy-card p-4">
-          <div className="text-[11px] font-bold text-cream-500 uppercase">Total Client Outstandings</div>
-          <div className="text-xl font-extrabold text-amber-900 mt-1">{formatMoney(totalDue)}</div>
+          <div className="text-[11px] font-bold text-cream-500">Total Client Outstandings</div>
+          <div className="text-xl font-semibold text-amber-900 mt-1">{formatMoney(totalDue)}</div>
           <div className="text-[10px] text-amber-700 font-medium mt-0.5">Receivable on account / Khata</div>
         </div>
       </div>
@@ -94,7 +94,7 @@ export const SalesInvoicesView: React.FC<SalesInvoicesViewProps> = ({
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search Invoice #, Client, PNR, Pax..."
+            placeholder="Search Invoice #, Client, PNR, Pax"
             className="w-full pl-9 pr-3 py-1.5 text-xs bg-cream-50/60 border border-cream-200 rounded-lg text-cream-900 placeholder-cream-400 focus:outline-none focus:ring-2 focus:ring-gold-500/40"
           />
         </div>
@@ -104,11 +104,11 @@ export const SalesInvoicesView: React.FC<SalesInvoicesViewProps> = ({
             <button
               key={tab}
               onClick={() => setStatusFilter(tab)}
-              className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
-                statusFilter === tab 
-                  ? 'bg-white text-cream-950 shadow-sm' 
-                  : 'text-cream-600 hover:text-cream-900'
-              }`}
+              className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors ${
+ statusFilter === tab 
+ ? 'bg-white text-cream-950 shadow-sm' 
+ : 'text-cream-600 hover:text-cream-900'
+ }`}
             >
               {tab === 'ALL' ? 'All Invoices' : tab}
             </button>
@@ -120,7 +120,7 @@ export const SalesInvoicesView: React.FC<SalesInvoicesViewProps> = ({
       <div className="creamy-card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-cream-100/70 border-b border-cream-200 text-cream-600 font-semibold uppercase text-[10px] tracking-wider">
+            <thead className="bg-cream-100/70 border-b border-cream-200 text-cream-600 font-semibold text-[10px] tracking-[0.01em]">
               <tr>
                 <th className="py-3 px-4">Invoice # / Date</th>
                 <th className="py-3 px-3">Client Khata</th>
@@ -172,7 +172,7 @@ export const SalesInvoicesView: React.FC<SalesInvoicesViewProps> = ({
                     <td className="py-3 px-3 text-right font-mono font-bold text-cream-950">
                       {formatMoney(inv.totalSale)}
                     </td>
-                    <td className="py-3 px-3 text-right font-mono font-extrabold text-emerald-800">
+                    <td className="py-3 px-3 text-right font-mono font-semibold text-emerald-800">
                       +{formatMoney(inv.totalProfit)}
                     </td>
                     <td className="py-3 px-3 text-right font-mono font-bold text-amber-900">
@@ -184,12 +184,12 @@ export const SalesInvoicesView: React.FC<SalesInvoicesViewProps> = ({
                     </td>
                     <td className="py-3 px-3 text-center">
                       <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                        inv.status === 'PAID'
-                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                          : inv.status === 'PARTIAL'
-                          ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                          : 'bg-rose-50 text-rose-700 border border-rose-200'
-                      }`}>
+ inv.status === 'PAID'
+ ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+ : inv.status === 'PARTIAL'
+ ? 'bg-amber-50 text-amber-700 border border-amber-200'
+ : 'bg-rose-50 text-rose-700 border border-rose-200'
+ }`}>
                         {inv.status}
                       </span>
                     </td>

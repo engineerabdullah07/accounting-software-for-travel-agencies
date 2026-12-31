@@ -55,7 +55,7 @@ export const ClientLedgersView: React.FC<ClientLedgersViewProps> = ({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-cream-950 tracking-tight">
+          <h1 className="text-2xl font-semibold text-cream-950 tracking-tight">
             Client Ledgers (Party Khata Statements)
           </h1>
           <p className="text-xs text-cream-500 mt-1">
@@ -73,7 +73,7 @@ export const ClientLedgersView: React.FC<ClientLedgersViewProps> = ({
           </button>
           <button
             onClick={onOpenNewParty}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gold-500 hover:bg-gold-600 text-white font-bold text-xs shadow-creamy active:scale-95 transition-all"
+            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gold-500 hover:bg-gold-600 text-white font-bold text-xs shadow-creamy transition-colors"
           >
             <Plus className="w-4 h-4 stroke-[2.5]" />
             <span>Add New Client</span>
@@ -87,7 +87,7 @@ export const ClientLedgersView: React.FC<ClientLedgersViewProps> = ({
         {/* Left Column: Customer Selector (1 Col) */}
         <div className="space-y-3">
           <div className="creamy-card p-4 space-y-3">
-            <span className="text-xs font-bold text-cream-500 uppercase tracking-wider block">
+            <span className="text-xs font-bold text-cream-500 tracking-[0.01em] block">
               Client Accounts ({customers.length})
             </span>
 
@@ -109,7 +109,7 @@ export const ClientLedgersView: React.FC<ClientLedgersViewProps> = ({
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Filter clients..."
+                placeholder="Filter clients"
                 className="w-full pl-8 pr-2 py-1.5 text-xs bg-cream-50/80 border border-cream-200 rounded-lg text-cream-900 focus:outline-none"
               />
             </div>
@@ -119,11 +119,11 @@ export const ClientLedgersView: React.FC<ClientLedgersViewProps> = ({
                 <div
                   key={cust.id}
                   onClick={() => setSelectedCustomerId(cust.id)}
-                  className={`p-3 rounded-xl border cursor-pointer transition-all ${
-                    selectedCustomerId === cust.id
-                      ? 'bg-cream-900 text-white border-cream-800 shadow-creamy'
-                      : 'bg-cream-50/50 border-cream-200 hover:bg-white text-cream-900'
-                  }`}
+                  className={`p-3 rounded-xl border cursor-pointer transition-colors ${
+ selectedCustomerId === cust.id
+ ? 'bg-cream-900 text-white border-cream-800 shadow-creamy'
+ : 'bg-cream-50/50 border-cream-200 hover:bg-white text-cream-900'
+ }`}
                 >
                   <div className="font-bold text-xs">{cust.name}</div>
                   <div className={`text-[10px] mt-0.5 ${selectedCustomerId === cust.id ? 'text-cream-300' : 'text-cream-500'}`}>
@@ -131,7 +131,7 @@ export const ClientLedgersView: React.FC<ClientLedgersViewProps> = ({
                   </div>
                   <div className="mt-2 pt-1.5 border-t border-cream-200/40 flex justify-between items-center text-xs">
                     <span className="text-[10px] opacity-70">Balance Due:</span>
-                    <span className={`font-mono font-extrabold ${selectedCustomerId === cust.id ? 'text-gold-300' : 'text-amber-900'}`}>
+                    <span className={`font-mono font-semibold ${selectedCustomerId === cust.id ? 'text-gold-300' : 'text-amber-900'}`}>
                       {formatMoney(cust.currentBalance)}
                     </span>
                   </div>
@@ -148,10 +148,10 @@ export const ClientLedgersView: React.FC<ClientLedgersViewProps> = ({
           <div className="creamy-card p-5 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-cream-200 pb-4">
               <div>
-                <span className="text-[10px] font-bold text-cream-400 uppercase tracking-wider">
+                <span className="text-[10px] font-bold text-cream-400 tracking-[0.01em]">
                   Statement of Account (Khata)
                 </span>
-                <h2 className="text-xl font-extrabold text-cream-950 mt-0.5">
+                <h2 className="text-xl font-semibold text-cream-950 mt-0.5">
                   {selectedCustomer?.name}
                 </h2>
                 <p className="text-xs text-cream-500">
@@ -163,7 +163,7 @@ export const ClientLedgersView: React.FC<ClientLedgersViewProps> = ({
                 {selectedCustomer && selectedCustomer.currentBalance > 0 && (
                   <button
                     onClick={() => onReceivePayment(selectedCustomer)}
-                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-creamy active:scale-95 transition-all"
+                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-creamy transition-colors"
                   >
                     <ArrowDownLeft className="w-4 h-4" />
                     <span>Receive Payment (RV)</span>
@@ -202,7 +202,7 @@ export const ClientLedgersView: React.FC<ClientLedgersViewProps> = ({
 
               <div className="text-right">
                 <span className="text-cream-500 text-[11px] block">Current Net Balance:</span>
-                <span className="text-lg font-mono font-extrabold text-amber-900">
+                <span className="text-lg font-mono font-semibold text-amber-900">
                   {formatMoney(closingBalance)}
                 </span>
               </div>
@@ -213,7 +213,7 @@ export const ClientLedgersView: React.FC<ClientLedgersViewProps> = ({
           <div className="creamy-card overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-cream-100/70 border-b border-cream-200 text-cream-600 font-semibold uppercase text-[10px] tracking-wider">
+                <thead className="bg-cream-100/70 border-b border-cream-200 text-cream-600 font-semibold text-[10px] tracking-[0.01em]">
                   <tr>
                     <th className="py-3 px-4 w-28">Date</th>
                     <th className="py-3 px-3 w-36">Voucher / Ref #</th>
@@ -253,7 +253,7 @@ export const ClientLedgersView: React.FC<ClientLedgersViewProps> = ({
                 </tbody>
                 <tfoot className="bg-cream-100/80 font-bold border-t border-cream-200 text-xs">
                   <tr>
-                    <td colSpan={3} className="py-3 px-4 text-right font-sans uppercase text-[11px] text-cream-600">
+                    <td colSpan={3} className="py-3 px-4 text-right font-sans text-[11px] text-cream-600">
                       Period Totals:
                     </td>
                     <td className="py-3 px-3 text-right text-rose-900 font-mono">

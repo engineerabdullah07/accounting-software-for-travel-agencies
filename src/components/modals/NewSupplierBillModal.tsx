@@ -121,7 +121,7 @@ export const NewSupplierBillModal: React.FC<NewSupplierBillModalProps> = ({ isOp
       aria-modal="true"
       aria-labelledby={`${baseId}-title`}
     >
-      <div className="bg-white rounded-2xl border border-cream-200 shadow-creamy-lg max-w-md w-full p-6 space-y-4 my-8">
+      <div className="bg-white rounded-2xl border border-cream-200 shadow-creamy max-w-md w-full p-6 space-y-4 my-8">
 
         <div className="flex items-center justify-between pb-3 border-b border-cream-200">
           <div className="flex items-center gap-2.5">
@@ -151,8 +151,8 @@ export const NewSupplierBillModal: React.FC<NewSupplierBillModalProps> = ({ isOp
               <label
                 htmlFor={`${baseId}-mode-expense`}
                 className={`flex items-center gap-2 p-2 rounded-lg border cursor-pointer transition-colors ${
-                  billMode === 'EXPENSE' ? 'bg-white border-gold-500 text-cream-950 font-bold' : 'border-cream-200 text-cream-700'
-                }`}
+ billMode === 'EXPENSE' ? 'bg-white border-gold-500 text-cream-950 font-bold' : 'border-cream-200 text-cream-700'
+ }`}
               >
                 <input
                   id={`${baseId}-mode-expense`}
@@ -168,8 +168,8 @@ export const NewSupplierBillModal: React.FC<NewSupplierBillModalProps> = ({ isOp
               <label
                 htmlFor={`${baseId}-mode-settlement`}
                 className={`flex items-center gap-2 p-2 rounded-lg border cursor-pointer transition-colors ${
-                  billMode === 'SETTLEMENT' ? 'bg-white border-gold-500 text-cream-950 font-bold' : 'border-cream-200 text-cream-700'
-                }`}
+ billMode === 'SETTLEMENT' ? 'bg-white border-gold-500 text-cream-950 font-bold' : 'border-cream-200 text-cream-700'
+ }`}
               >
                 <input
                   id={`${baseId}-mode-settlement`}
@@ -359,7 +359,7 @@ export const NewSupplierBillModal: React.FC<NewSupplierBillModalProps> = ({ isOp
             <button
               type="submit"
               disabled={submitting}
-              className="px-5 py-2 rounded-xl bg-gold-500 hover:bg-gold-600 disabled:opacity-60 text-white font-bold shadow-creamy active:scale-95 transition-all"
+              className="px-5 py-2 rounded-xl bg-gold-500 hover:bg-gold-600 disabled:opacity-60 text-white font-bold shadow-creamy transition-colors"
             >
               {submitting ? 'Saving…' : 'Record Supplier Bill'}
             </button>

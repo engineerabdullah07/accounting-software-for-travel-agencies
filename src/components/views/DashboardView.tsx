@@ -33,7 +33,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate, onOpen
     pilgrims,
     airTickets,
     salesInvoices,
-    supplierBills,
     vouchers,
     leads,
     employees,
@@ -124,62 +123,62 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate, onOpen
 
   return (
     <div className="space-y-6 animate-fade-in pb-12">
-      {/* Greeting & Quick Actions Banner */}
-      <div className="bg-gradient-to-r from-cream-900 via-cream-800 to-cream-950 rounded-2xl p-6 text-white shadow-creamy-lg border border-cream-700/40">
+      {/* Operations Header & Dispatch Actions */}
+      <div className="bg-white border border-[#1C1917]/10 rounded-xl p-5 sm:p-6 shadow-creamy">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
-            <div className="flex flex-wrap items-center gap-2 mb-1.5">
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-gold-400/20 text-gold-300 border border-gold-400/30 uppercase tracking-wider">
-                TravelLedger Executive Desk
+            <div className="flex flex-wrap items-center gap-2 mb-1">
+              <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-[#F7F4EE] text-[#57534E] border border-[#1C1917]/10">
+                Operations Ledger Desk
               </span>
-              <span className="text-xs text-cream-300">
-                {upcomingDepartures.length} departures (30d) • {pendingVouchers.length} pending approvals • {onlinePending.length} online requests
+              <span className="text-xs text-[#78716C] tabular-nums">
+                {upcomingDepartures.length} departures (30d) · {pendingVouchers.length} pending approvals · {onlinePending.length} online requests
               </span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-cream-50">
-              Welcome back, {currentUser?.fullName}
+            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-[#1C1917]">
+              {currentUser?.fullName ? `${currentUser.fullName} — Agency Overview` : 'Agency Overview'}
             </h1>
-            <p className="text-xs text-cream-300 mt-1 max-w-2xl">
-              Unified multi-branch operations, Umrah & tour bookings, pilgrim visas, CRM follow-ups, and double-entry client khatas.
+            <p className="text-xs text-[#57534E] mt-1 max-w-2xl">
+              Multi-branch Umrah & tour bookings, pilgrim visas, GDS air ticketing, CRM follow-ups, and double-entry client khatas.
             </p>
           </div>
         </div>
 
-        {/* 7 Quick Action Pills */}
+        {/* Quick Action Strip */}
         {hasPerm('addEdit') && (
-          <div className="flex flex-wrap gap-2 mt-5 pt-4 border-t border-white/10">
-            <button onClick={() => onOpenQuickAction('booking')} className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gold-500 hover:bg-gold-600 text-white font-bold text-xs shadow-creamy">
-              <Briefcase className="w-3.5 h-3.5" /> New Booking
+          <div className="flex flex-wrap gap-2 mt-4 pt-4 border-t border-[#1C1917]/10">
+            <button onClick={() => onOpenQuickAction('booking')} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sage-600 hover:bg-[#144531] text-white font-medium text-xs transition-colors">
+              <Briefcase className="w-4 h-4" strokeWidth={1.5} /> New Booking
             </button>
-            <button onClick={() => onOpenQuickAction('sale')} className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-cream-100 font-semibold text-xs border border-white/15">
-              <Receipt className="w-3.5 h-3.5 text-gold-300" /> New Sale
+            <button onClick={() => onOpenQuickAction('sale')} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FAF8F4] hover:bg-[#EFECE6] text-[#1C1917] font-medium text-xs border border-[#1C1917]/10 transition-colors">
+              <Receipt className="w-4 h-4 text-[#57534E]" strokeWidth={1.5} /> New Sale
             </button>
-            <button onClick={() => onOpenQuickAction('receipt')} className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs">
-              <ArrowDownLeft className="w-3.5 h-3.5" /> Receive Payment
+            <button onClick={() => onOpenQuickAction('receipt')} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FAF8F4] hover:bg-[#EFECE6] text-[#1C1917] font-medium text-xs border border-[#1C1917]/10 transition-colors">
+              <ArrowDownLeft className="w-4 h-4 text-sage-600" strokeWidth={1.5} /> Receive Payment
             </button>
-            <button onClick={() => onOpenQuickAction('payment')} className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-cream-100 font-semibold text-xs border border-white/15">
-              <ArrowUpRight className="w-3.5 h-3.5 text-rose-300" /> Pay Supplier
+            <button onClick={() => onOpenQuickAction('payment')} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FAF8F4] hover:bg-[#EFECE6] text-[#1C1917] font-medium text-xs border border-[#1C1917]/10 transition-colors">
+              <ArrowUpRight className="w-4 h-4 text-rose-700" strokeWidth={1.5} /> Pay Supplier
             </button>
-            <button onClick={() => onOpenQuickAction('ticket')} className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-cream-100 font-semibold text-xs border border-white/15">
-              <Plane className="w-3.5 h-3.5 text-sky-300" /> New Air Ticket
+            <button onClick={() => onOpenQuickAction('ticket')} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FAF8F4] hover:bg-[#EFECE6] text-[#1C1917] font-medium text-xs border border-[#1C1917]/10 transition-colors">
+              <Plane className="w-4 h-4 text-[#57534E]" strokeWidth={1.5} /> New Air Ticket
             </button>
-            <button onClick={() => onOpenQuickAction('lead')} className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-cream-100 font-semibold text-xs border border-white/15">
-              <Target className="w-3.5 h-3.5 text-amber-300" /> New Lead
+            <button onClick={() => onOpenQuickAction('lead')} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FAF8F4] hover:bg-[#EFECE6] text-[#1C1917] font-medium text-xs border border-[#1C1917]/10 transition-colors">
+              <Target className="w-4 h-4 text-[#57534E]" strokeWidth={1.5} /> New Lead
             </button>
-            <button onClick={() => onNavigate('reminders')} className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-cream-100 font-semibold text-xs border border-white/15">
-              <BellRing className="w-3.5 h-3.5 text-gold-300" /> Payment Reminders ({dueBookings.length})
+            <button onClick={() => onNavigate('reminders')} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FAF8F4] hover:bg-[#EFECE6] text-[#1C1917] font-medium text-xs border border-[#1C1917]/10 transition-colors tabular-nums">
+              <BellRing className="w-4 h-4 text-[#57534E]" strokeWidth={1.5} /> Payment Reminders ({dueBookings.length})
             </button>
           </div>
         )}
       </div>
 
-      {/* 6 Primary Money Summary Cards */}
+      {/* 6 Primary KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
         {[
-          { label: 'Total Sales', val: totalSales, sub: 'Bookings, Tickets & Invoices', tab: 'sales' as NavTab, icon: TrendingUp, tone: 'text-cream-950' },
-          { label: 'Total Purchases', val: totalPurchases, sub: 'Supplier & BSP Costs', tab: 'bills' as NavTab, icon: Receipt, tone: 'text-cream-800' },
-          { label: 'Gross Profit', val: grossProfit, sub: 'Agency Margin Earned', tab: 'reports' as NavTab, icon: TrendingUp, tone: 'text-emerald-700' },
-          { label: 'Cash & Bank', val: totalCashAndBank, sub: `${cashAccounts.length} Cash • ${bankAccounts.length} Banks`, tab: 'cashBank' as NavTab, icon: Wallet, tone: 'text-sky-800' },
+          { label: 'Total Sales', val: totalSales, sub: 'Bookings, Tickets & Invoices', tab: 'sales' as NavTab, icon: TrendingUp, tone: 'text-[#1C1917]' },
+          { label: 'Total Purchases', val: totalPurchases, sub: 'Supplier & BSP Costs', tab: 'bills' as NavTab, icon: Receipt, tone: 'text-[#57534E]' },
+          { label: 'Gross Profit', val: grossProfit, sub: 'Agency Margin Earned', tab: 'reports' as NavTab, icon: TrendingUp, tone: 'text-sage-600' },
+          { label: 'Cash & Bank', val: totalCashAndBank, sub: `${cashAccounts.length} Cash · ${bankAccounts.length} Banks`, tab: 'cashBank' as NavTab, icon: Wallet, tone: 'text-[#1C1917]' },
           { label: 'Client Receivable', val: totalReceivable, sub: `${customers.length} B2B/B2C Accounts`, tab: 'clientLedgers' as NavTab, icon: Users, tone: 'text-amber-800' },
           { label: 'Supplier Payable', val: totalPayable, sub: `${suppliers.length} Airlines/Hotels`, tab: 'supplierLedgers' as NavTab, icon: Building2, tone: 'text-rose-700' },
         ].map((card, i) => {
@@ -188,14 +187,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate, onOpen
             <button
               key={i}
               onClick={() => onNavigate(card.tab)}
-              className="creamy-card p-4 text-left hover:border-gold-400 transition-all group"
+              className="creamy-card p-4 text-left hover:border-[#1C1917]/25 transition-colors"
             >
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold text-cream-500 uppercase tracking-wider">{card.label}</span>
-                <Icon className="w-4 h-4 text-gold-600 group-hover:scale-110 transition-transform" />
+                <span className="text-[11px] font-medium text-[#78716C]">{card.label}</span>
+                <Icon className="w-4 h-4 text-[#78716C]" strokeWidth={1.5} />
               </div>
-              <div className={`text-lg font-extrabold font-mono mt-2 ${card.tone}`}>{formatMoney(card.val)}</div>
-              <div className="text-[11px] text-cream-500 mt-1 truncate">{card.sub}</div>
+              <div className={`text-lg font-semibold font-mono tabular-nums mt-2 ${card.tone}`}>{formatMoney(card.val)}</div>
+              <div className="text-[11px] text-[#78716C] mt-1 truncate tabular-nums">{card.sub}</div>
             </button>
           );
         })}
@@ -207,26 +206,26 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate, onOpen
         <div className="lg:col-span-8 creamy-card p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 className="text-sm font-extrabold text-cream-950">Selling, Buying & Margin Overview</h3>
-              <p className="text-[11px] text-cream-500">Compare sales volume against supplier cost across periods</p>
+              <h3 className="text-sm font-semibold text-[#1C1917]">Selling, Buying & Margin Overview</h3>
+              <p className="text-[11px] text-[#78716C]">Compare sales volume against supplier cost across periods</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <label className="flex items-center gap-1.5 text-[11px] font-semibold text-cream-700 cursor-pointer">
+              <label className="flex items-center gap-1.5 text-[11px] font-medium text-[#57534E] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={compareLastYear}
                   onChange={(e) => setCompareLastYear(e.target.checked)}
-                  className="rounded border-cream-300 text-gold-600"
+                  className="rounded border-[#1C1917]/20 text-sage-600"
                 />
                 <span>Compare last year</span>
               </label>
-              <div className="flex bg-cream-100 p-0.5 rounded-xl">
+              <div className="flex bg-[#F7F4EE] border border-[#1C1917]/10 p-0.5 rounded-lg">
                 {(['7D', '30D', '12M', 'YEAR'] as const).map(r => (
                   <button
                     key={r}
                     onClick={() => setChartRange(r)}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold ${
-                      chartRange === r ? 'bg-white text-cream-950 shadow-sm' : 'text-cream-600'
+                    className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors ${
+                      chartRange === r ? 'bg-white text-[#1C1917] shadow-creamy' : 'text-[#57534E]'
                     }`}
                   >
                     {r}
@@ -236,36 +235,36 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate, onOpen
             </div>
           </div>
 
-          <div className="grid grid-cols-4 sm:grid-cols-7 gap-3 items-end h-44 pt-4 border-b border-cream-200 pb-2">
+          <div className="grid grid-cols-4 sm:grid-cols-7 gap-3 items-end h-44 pt-4 border-b border-[#1C1917]/10 pb-2">
             {chartBars.map(bar => (
               <div key={bar.lbl} className="flex flex-col items-center gap-1.5 h-full justify-end">
                 <div className="w-full flex items-end justify-center gap-1 h-32">
                   <div
-                    className="w-3 sm:w-4 rounded-t-md bg-cream-900 transition-all"
+                    className="w-3 sm:w-4 rounded-t bg-[#1C1917] transition-colors"
                     style={{ height: `${Math.max(10, (bar.sale / maxChartVal) * 100)}%` }}
                     title={`Sales: ${formatMoney(bar.sale)}`}
                   />
                   <div
-                    className="w-3 sm:w-4 rounded-t-md bg-gold-400 transition-all"
+                    className="w-3 sm:w-4 rounded-t bg-[#A67C2E] transition-colors"
                     style={{ height: `${Math.max(8, (bar.buy / maxChartVal) * 100)}%` }}
                     title={`Purchases: ${formatMoney(bar.buy)}`}
                   />
                   {compareLastYear && (
                     <div
-                      className="w-2.5 rounded-t-md bg-cream-300 transition-all"
+                      className="w-2.5 rounded-t bg-[#D6D0C6] transition-colors"
                       style={{ height: `${Math.max(8, (bar.prevYear / maxChartVal) * 100)}%` }}
                       title={`Last Year: ${formatMoney(bar.prevYear)}`}
                     />
                   )}
                 </div>
-                <span className="text-[11px] font-bold text-cream-600">{bar.lbl}</span>
+                <span className="text-[11px] font-medium text-[#57534E] tabular-nums">{bar.lbl}</span>
               </div>
             ))}
           </div>
-          <div className="flex items-center gap-5 text-[11px] font-semibold text-cream-600">
-            <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-cream-900 inline-block" /> Sales</span>
-            <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-gold-400 inline-block" /> Purchases</span>
-            {compareLastYear && <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-cream-300 inline-block" /> Last Year</span>}
+          <div className="flex items-center gap-5 text-[11px] font-medium text-[#57534E]">
+            <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-[#1C1917] inline-block" /> Sales</span>
+            <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-[#A67C2E] inline-block" /> Purchases</span>
+            {compareLastYear && <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-[#D6D0C6] inline-block" /> Last Year</span>}
           </div>
         </div>
 
@@ -273,57 +272,57 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate, onOpen
         <div className="lg:col-span-4 space-y-4">
           <div className="creamy-card p-5 space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-extrabold text-cream-950">Pilgrims & Visa Status</h3>
-              <button onClick={() => onNavigate('pilgrims')} className="text-[11px] font-bold text-gold-700 hover:underline">
+              <h3 className="text-sm font-semibold text-[#1C1917]">Pilgrims & Visa Status</h3>
+              <button onClick={() => onNavigate('pilgrims')} className="text-[11px] font-medium text-sage-600 hover:underline tabular-nums">
                 View All ({pilgrims.length}) →
               </button>
             </div>
             <div className="grid grid-cols-2 gap-2 text-xs">
-              <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
-                <div className="text-[10px] font-bold text-emerald-700 uppercase">Issued</div>
-                <div className="text-lg font-extrabold text-emerald-900">{visaStats.ISSUED}</div>
+              <div className="p-2.5 rounded-lg bg-sage-50 border border-sage-600/20">
+                <div className="text-[11px] font-medium text-sage-600">Issued</div>
+                <div className="text-lg font-semibold text-[#1C1917] font-mono tabular-nums">{visaStats.ISSUED}</div>
               </div>
-              <div className="p-2.5 rounded-xl bg-sky-50 border border-sky-200">
-                <div className="text-[10px] font-bold text-sky-700 uppercase">Applied</div>
-                <div className="text-lg font-extrabold text-sky-900">{visaStats.APPLIED}</div>
+              <div className="p-2.5 rounded-lg bg-[#F7F4EE] border border-[#1C1917]/10">
+                <div className="text-[11px] font-medium text-[#57534E]">Applied</div>
+                <div className="text-lg font-semibold text-[#1C1917] font-mono tabular-nums">{visaStats.APPLIED}</div>
               </div>
-              <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200">
-                <div className="text-[10px] font-bold text-amber-700 uppercase">Not Applied</div>
-                <div className="text-lg font-extrabold text-amber-900">{visaStats.NOT_APPLIED}</div>
+              <div className="p-2.5 rounded-lg bg-amber-50/70 border border-amber-200">
+                <div className="text-[11px] font-medium text-amber-800">Not Applied</div>
+                <div className="text-lg font-semibold text-amber-900 font-mono tabular-nums">{visaStats.NOT_APPLIED}</div>
               </div>
-              <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200">
-                <div className="text-[10px] font-bold text-rose-700 uppercase">Rejected</div>
-                <div className="text-lg font-extrabold text-rose-900">{visaStats.REJECTED}</div>
+              <div className="p-2.5 rounded-lg bg-rose-50/70 border border-rose-200">
+                <div className="text-[11px] font-medium text-rose-700">Rejected</div>
+                <div className="text-lg font-semibold text-rose-900 font-mono tabular-nums">{visaStats.REJECTED}</div>
               </div>
             </div>
-            <div className="text-[11px] text-cream-500 pt-1 flex justify-between">
-              <span>Men: {pilgrims.filter(p => p.gender === 'MALE').length} • Women: {pilgrims.filter(p => p.gender === 'FEMALE').length}</span>
+            <div className="text-[11px] text-[#78716C] pt-1 flex justify-between tabular-nums">
+              <span>Men: {pilgrims.filter(p => p.gender === 'MALE').length} · Women: {pilgrims.filter(p => p.gender === 'FEMALE').length}</span>
               <span>Children/Inf: {pilgrims.filter(p => p.ageGroup !== 'ADULT').length}</span>
             </div>
           </div>
 
           <div className="creamy-card p-5 space-y-2.5">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-extrabold text-cream-950">Staff Attendance Today</h3>
-              <button onClick={() => onNavigate('attendance')} className="text-[11px] font-bold text-gold-700 hover:underline">
+              <h3 className="text-sm font-semibold text-[#1C1917]">Staff Attendance Today</h3>
+              <button onClick={() => onNavigate('attendance')} className="text-[11px] font-medium text-sage-600 hover:underline">
                 Register →
               </button>
             </div>
             <div className="grid grid-cols-4 gap-2 text-center text-xs">
-              <div className="p-2 rounded-xl bg-emerald-50 text-emerald-800">
-                <div className="font-extrabold text-sm">{staffSummary.present}</div>
+              <div className="p-2 rounded-lg bg-sage-50 text-sage-600 border border-sage-600/20">
+                <div className="font-semibold text-sm font-mono tabular-nums">{staffSummary.present}</div>
                 <div className="text-[10px]">Present</div>
               </div>
-              <div className="p-2 rounded-xl bg-amber-50 text-amber-800">
-                <div className="font-extrabold text-sm">{staffSummary.late}</div>
+              <div className="p-2 rounded-lg bg-amber-50/70 text-amber-800 border border-amber-200">
+                <div className="font-semibold text-sm font-mono tabular-nums">{staffSummary.late}</div>
                 <div className="text-[10px]">Late</div>
               </div>
-              <div className="p-2 rounded-xl bg-rose-50 text-rose-800">
-                <div className="font-extrabold text-sm">{staffSummary.absent}</div>
+              <div className="p-2 rounded-lg bg-rose-50/70 text-rose-800 border border-rose-200">
+                <div className="font-semibold text-sm font-mono tabular-nums">{staffSummary.absent}</div>
                 <div className="text-[10px]">Absent</div>
               </div>
-              <div className="p-2 rounded-xl bg-cream-100 text-cream-700">
-                <div className="font-extrabold text-sm">{staffSummary.unmarked}</div>
+              <div className="p-2 rounded-lg bg-[#F7F4EE] text-[#57534E] border border-[#1C1917]/10">
+                <div className="font-semibold text-sm font-mono tabular-nums">{staffSummary.unmarked}</div>
                 <div className="text-[10px]">Unmarked</div>
               </div>
             </div>
@@ -336,30 +335,30 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate, onOpen
         {/* Waiting for Approval */}
         <div className="creamy-card p-5 space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-extrabold text-cream-950 flex items-center gap-2">
-              <Clock className="w-4 h-4 text-amber-600" />
+            <h3 className="text-sm font-semibold text-[#1C1917] flex items-center gap-2 tabular-nums">
+              <Clock className="w-4 h-4 text-[#78716C]" strokeWidth={1.5} />
               <span>Vouchers Awaiting Approval ({pendingVouchers.length})</span>
             </h3>
-            <button onClick={() => onNavigate('vouchers')} className="text-[11px] font-bold text-gold-700 hover:underline">
+            <button onClick={() => onNavigate('vouchers')} className="text-[11px] font-medium text-sage-600 hover:underline">
               Open Queue →
             </button>
           </div>
           {pendingVouchers.length === 0 ? (
-            <div className="py-6 text-center text-xs text-cream-400">All vouchers are approved.</div>
+            <div className="py-6 text-center text-xs text-[#78716C]">All vouchers are approved.</div>
           ) : (
             <div className="space-y-2">
               {pendingVouchers.slice(0, 4).map(v => (
-                <div key={v.id} className="p-3 rounded-xl bg-amber-50/60 border border-amber-200 flex items-center justify-between gap-2 text-xs">
+                <div key={v.id} className="p-3 rounded-lg bg-[#FAF8F4] border border-[#1C1917]/10 flex items-center justify-between gap-2 text-xs">
                   <div className="min-w-0">
-                    <div className="font-mono font-bold text-cream-950">{v.voucherNumber} • {formatMoney(v.amount)}</div>
-                    <div className="text-[11px] text-cream-600 truncate">{v.partyName || v.narration}</div>
+                    <div className="font-mono font-semibold text-[#1C1917] tabular-nums">{v.voucherNumber} · {formatMoney(v.amount)}</div>
+                    <div className="text-[11px] text-[#57534E] truncate">{v.partyName || v.narration}</div>
                   </div>
                   {hasPerm('approve') && (
                     <button
                       onClick={() => approveVoucher(v.id)}
-                      className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] shrink-0 flex items-center gap-1"
+                      className="px-2.5 py-1 rounded-lg bg-sage-600 hover:bg-[#144531] text-white font-medium text-[11px] shrink-0 flex items-center gap-1"
                     >
-                      <CheckCircle2 className="w-3 h-3" /> Approve
+                      <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.5} /> Approve
                     </button>
                   )}
                 </div>
@@ -371,37 +370,37 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate, onOpen
         {/* On-Hold PNRs & Upcoming Departures */}
         <div className="creamy-card p-5 space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-extrabold text-cream-950 flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 text-rose-600" />
+            <h3 className="text-sm font-semibold text-[#1C1917] flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-rose-700" strokeWidth={1.5} />
               <span>On-Hold PNRs & Departures</span>
             </h3>
-            <button onClick={() => onNavigate('tickets')} className="text-[11px] font-bold text-gold-700 hover:underline">
+            <button onClick={() => onNavigate('tickets')} className="text-[11px] font-medium text-sage-600 hover:underline">
               Tickets →
             </button>
           </div>
           <div className="space-y-2 text-xs">
             {onHoldTickets.map(t => (
-              <div key={t.id} className="p-3 rounded-xl bg-rose-50/70 border border-rose-200 flex items-center justify-between">
+              <div key={t.id} className="p-3 rounded-lg bg-rose-50/60 border border-rose-200 flex items-center justify-between">
                 <div>
-                  <div className="font-mono font-bold text-rose-900">HOLD PNR: {t.pnr} ({t.airline})</div>
-                  <div className="text-[11px] text-rose-700">{t.customerName} • Limit: {t.timeLimit || 'Check GDS'}</div>
+                  <div className="font-mono font-semibold text-rose-900 tabular-nums">HOLD PNR: {t.pnr} ({t.airline})</div>
+                  <div className="text-[11px] text-rose-700">{t.customerName} · Limit: {t.timeLimit || 'Check GDS'}</div>
                 </div>
-                <span className="px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-bold text-[10px]">ON HOLD</span>
+                <span className="px-2 py-0.5 rounded-md bg-rose-100 text-rose-800 font-medium text-[10px]">ON HOLD</span>
               </div>
             ))}
             {upcomingDepartures.slice(0, 3).map(b => (
-              <div key={b.id} className="p-3 rounded-xl bg-cream-50 border border-cream-200 flex items-center justify-between">
+              <div key={b.id} className="p-3 rounded-lg bg-[#FAF8F4] border border-[#1C1917]/10 flex items-center justify-between">
                 <div>
-                  <div className="font-bold text-cream-950 flex items-center gap-1.5">
-                    <Calendar className="w-3.5 h-3.5 text-gold-600" /> {b.bookingNumber} • {b.customerName}
+                  <div className="font-semibold text-[#1C1917] flex items-center gap-1.5 tabular-nums">
+                    <Calendar className="w-3.5 h-3.5 text-[#78716C]" strokeWidth={1.5} /> {b.bookingNumber} · {b.customerName}
                   </div>
-                  <div className="text-[11px] text-cream-500">{b.packageTitle || b.destination} • Departs {b.travelDate}</div>
+                  <div className="text-[11px] text-[#78716C]">{b.packageTitle || b.destination} · Departs {b.travelDate}</div>
                 </div>
-                <span className="px-2 py-0.5 rounded bg-gold-100 text-gold-900 font-bold text-[10px]">{b.category}</span>
+                <span className="px-2 py-0.5 rounded-md bg-[#EFECE6] text-[#1C1917] font-medium text-[10px]">{b.category}</span>
               </div>
             ))}
             {onHoldTickets.length === 0 && upcomingDepartures.length === 0 && (
-              <div className="py-6 text-center text-xs text-cream-400">No urgent PNRs or departures.</div>
+              <div className="py-6 text-center text-xs text-[#78716C]">No urgent PNRs or departures.</div>
             )}
           </div>
         </div>
@@ -409,31 +408,31 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate, onOpen
         {/* CRM Follow-ups Today */}
         <div className="creamy-card p-5 space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-extrabold text-cream-950 flex items-center gap-2">
-              <Target className="w-4 h-4 text-gold-600" />
+            <h3 className="text-sm font-semibold text-[#1C1917] flex items-center gap-2 tabular-nums">
+              <Target className="w-4 h-4 text-[#78716C]" strokeWidth={1.5} />
               <span>Follow-ups Due ({todayFollowUps.length} / {openLeads.length} open)</span>
             </h3>
-            <button onClick={() => onNavigate('followups')} className="text-[11px] font-bold text-gold-700 hover:underline">
+            <button onClick={() => onNavigate('followups')} className="text-[11px] font-medium text-sage-600 hover:underline">
               Open CRM →
             </button>
           </div>
           {todayFollowUps.length === 0 ? (
-            <div className="py-6 text-center text-xs text-cream-400">No overdue follow-ups today.</div>
+            <div className="py-6 text-center text-xs text-[#78716C]">No overdue follow-ups today.</div>
           ) : (
             <div className="space-y-2 text-xs">
               {todayFollowUps.slice(0, 4).map(l => (
-                <div key={l.id} className="p-3 rounded-xl bg-cream-50 border border-cream-200 flex items-center justify-between gap-2">
+                <div key={l.id} className="p-3 rounded-lg bg-[#FAF8F4] border border-[#1C1917]/10 flex items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="font-bold text-cream-950 truncate">{l.name}</div>
-                    <div className="text-[11px] text-cream-500">{l.category} • {l.phone} • {formatMoney(l.estimatedValue)}</div>
+                    <div className="font-semibold text-[#1C1917] truncate">{l.name}</div>
+                    <div className="text-[11px] text-[#78716C] tabular-nums">{l.category} · {l.phone} · {formatMoney(l.estimatedValue)}</div>
                   </div>
                   <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                    className={`px-2 py-0.5 rounded-md text-[10px] font-medium shrink-0 ${
                       l.temperature === 'HOT'
                         ? 'bg-rose-100 text-rose-800'
                         : l.temperature === 'WARM'
                         ? 'bg-amber-100 text-amber-800'
-                        : 'bg-sky-100 text-sky-800'
+                        : 'bg-[#EFECE6] text-[#57534E]'
                     }`}
                   >
                     {l.temperature}
@@ -447,18 +446,18 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate, onOpen
 
       {/* Latest Bookings Table */}
       <div className="creamy-card overflow-hidden">
-        <div className="px-5 py-4 border-b border-cream-200 flex items-center justify-between">
+        <div className="px-5 py-4 border-b border-[#1C1917]/10 flex items-center justify-between">
           <div>
-            <h3 className="text-sm font-extrabold text-cream-950">Latest Travel Bookings</h3>
-            <p className="text-[11px] text-cream-500">Office & Online Portal bookings with live payment status</p>
+            <h3 className="text-sm font-semibold text-[#1C1917]">Latest Travel Bookings</h3>
+            <p className="text-[11px] text-[#78716C]">Office & Online Portal bookings with live payment status</p>
           </div>
-          <button onClick={() => onNavigate('bookings')} className="text-xs font-bold text-gold-700 hover:underline">
+          <button onClick={() => onNavigate('bookings')} className="text-xs font-medium text-sage-600 hover:underline">
             Manage All Bookings →
           </button>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-cream-100/70 text-cream-600 uppercase text-[10px] font-bold">
+            <thead className="bg-[#F7F4EE] text-[#57534E] text-[11px] font-medium border-b border-[#1C1917]/10">
               <tr>
                 <th className="py-2.5 px-4">Booking #</th>
                 <th className="py-2.5 px-3">Customer</th>
@@ -470,25 +469,25 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate, onOpen
                 <th className="py-2.5 px-4 text-center">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-cream-100">
+            <tbody className="divide-y divide-[#1C1917]/10">
               {bookings.slice(0, 6).map(b => (
-                <tr key={b.id} className="hover:bg-cream-50/70">
-                  <td className="py-2.5 px-4 font-mono font-bold text-cream-950">{b.bookingNumber}</td>
-                  <td className="py-2.5 px-3 font-semibold">{b.customerName}</td>
-                  <td className="py-2.5 px-3 text-cream-600">{b.category} — {b.packageTitle || b.destination}</td>
-                  <td className="py-2.5 px-3 font-mono text-cream-600">{b.travelDate || '-'}</td>
+                <tr key={b.id} className="hover:bg-[#FAF8F4]">
+                  <td className="py-2.5 px-4 font-mono font-semibold text-[#1C1917] tabular-nums">{b.bookingNumber}</td>
+                  <td className="py-2.5 px-3 font-medium text-[#1C1917]">{b.customerName}</td>
+                  <td className="py-2.5 px-3 text-[#57534E]">{b.category} — {b.packageTitle || b.destination}</td>
+                  <td className="py-2.5 px-3 font-mono text-[#57534E] tabular-nums">{b.travelDate || '-'}</td>
                   <td className="py-2.5 px-3">
-                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${b.source === 'ONLINE' ? 'bg-sky-100 text-sky-800' : 'bg-cream-100 text-cream-700'}`}>
+                    <span className={`px-2 py-0.5 rounded-md text-[10px] font-medium ${b.source === 'ONLINE' ? 'bg-sage-50 text-sage-600 border border-sage-600/20' : 'bg-[#EFECE6] text-[#57534E]'}`}>
                       {b.source}
                     </span>
                   </td>
-                  <td className="py-2.5 px-3 text-right font-mono font-bold">{formatMoney(b.totalAmount)}</td>
-                  <td className="py-2.5 px-3 text-right font-mono font-bold text-rose-700">{formatMoney(b.balanceDue)}</td>
+                  <td className="py-2.5 px-3 text-right font-mono font-medium tabular-nums text-[#1C1917]">{formatMoney(b.totalAmount)}</td>
+                  <td className="py-2.5 px-3 text-right font-mono font-medium tabular-nums text-rose-700">{formatMoney(b.balanceDue)}</td>
                   <td className="py-2.5 px-4 text-center">
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                      b.status === 'CONFIRMED' ? 'bg-emerald-100 text-emerald-800' :
-                      b.status === 'PENDING' ? 'bg-amber-100 text-amber-800' :
-                      b.status === 'COMPLETED' ? 'bg-sky-100 text-sky-800' : 'bg-rose-100 text-rose-800'
+                    <span className={`px-2 py-0.5 rounded-md text-[10px] font-medium ${
+                      b.status === 'CONFIRMED' ? 'bg-sage-50 text-sage-600 border border-sage-600/20' :
+                      b.status === 'PENDING' ? 'bg-amber-50 text-amber-800 border border-amber-200' :
+                      b.status === 'COMPLETED' ? 'bg-[#EFECE6] text-[#1C1917]' : 'bg-rose-50 text-rose-800 border border-rose-200'
                     }`}>
                       {b.status}
                     </span>

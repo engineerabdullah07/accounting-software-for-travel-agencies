@@ -27,7 +27,7 @@ export const ToastContainer: React.FC = () => {
         return (
           <div
             key={toast.id}
-            className={`pointer-events-auto flex items-start gap-3 p-4 rounded-xl border shadow-creamy-lg backdrop-blur-md transition-all duration-300 animate-slide-up ${borders[toast.type]}`}
+            className={`pointer-events-auto flex items-start gap-3 p-4 rounded-xl border shadow-creamy backdrop-blur-md transition-colors duration-300 animate-slide-up ${borders[toast.type]}`}
           >
             {icons[toast.type]}
             <div className="flex-1 min-w-0">

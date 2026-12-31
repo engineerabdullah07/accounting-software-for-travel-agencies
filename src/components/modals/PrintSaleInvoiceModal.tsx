@@ -16,17 +16,17 @@ export const PrintSaleInvoiceModal: React.FC<PrintSaleInvoiceModalProps> = ({ in
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 overflow-y-auto animate-fade-in">
-      <div className="bg-white rounded-2xl border border-cream-200 shadow-creamy-lg max-w-3xl w-full p-8 space-y-6 my-8 print:p-0 print:border-0 print:shadow-none">
+      <div className="bg-white rounded-2xl border border-cream-200 shadow-creamy max-w-3xl w-full p-8 space-y-6 my-8 print:p-0 print:border-0 print:shadow-none">
         
         {/* Top Control Bar (Hidden when printing) */}
         <div className="flex items-center justify-between pb-4 border-b border-cream-200 print:hidden">
-          <span className="text-xs font-bold text-cream-500 uppercase tracking-wider">
+          <span className="text-xs font-bold text-cream-500 uppercase tracking-[0.01em]">
             Travel Agency Sales Invoice Printout
           </span>
           <div className="flex items-center gap-2">
             <button
               onClick={() => window.print()}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gold-500 hover:bg-gold-600 text-white font-bold text-xs shadow-creamy active:scale-95 transition-all"
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gold-500 hover:bg-gold-600 text-white font-bold text-xs shadow-creamy transition-colors"
             >
               <Printer className="w-4 h-4" />
               <span>Print Invoice / Save PDF</span>
@@ -50,7 +50,7 @@ export const PrintSaleInvoiceModal: React.FC<PrintSaleInvoiceModalProps> = ({ in
                 <div className="w-8 h-8 rounded-lg bg-cream-900 text-gold-400 flex items-center justify-center">
                   <Building2 className="w-4 h-4" />
                 </div>
-                <h1 className="text-xl font-extrabold tracking-tight text-cream-950">
+                <h1 className="text-xl font-semibold tracking-tight text-cream-950">
                   {agencyProfile.agencyName}
                 </h1>
               </div>
@@ -66,10 +66,10 @@ export const PrintSaleInvoiceModal: React.FC<PrintSaleInvoiceModalProps> = ({ in
             </div>
 
             <div className="text-right">
-              <span className="px-3 py-1 rounded bg-cream-100 font-mono text-xs font-extrabold text-cream-900 border border-cream-200 uppercase">
+              <span className="px-3 py-1 rounded bg-cream-100 font-mono text-xs font-semibold text-cream-900 border border-cream-200 uppercase">
                 SALES INVOICE
               </span>
-              <div className="text-base font-extrabold font-mono text-cream-950 mt-2">
+              <div className="text-base font-semibold font-mono text-cream-950 mt-2">
                 {invoice.invoiceNumber}
               </div>
               <div className="text-xs text-cream-500 mt-0.5">
@@ -84,24 +84,24 @@ export const PrintSaleInvoiceModal: React.FC<PrintSaleInvoiceModalProps> = ({ in
           {/* Customer Khata Info */}
           <div className="p-4 rounded-xl bg-cream-50/70 border border-cream-200 text-xs flex justify-between items-center">
             <div>
-              <span className="text-[10px] font-bold text-cream-400 uppercase tracking-wider block mb-0.5">
+              <span className="text-[10px] font-bold text-cream-400 uppercase tracking-[0.01em] block mb-0.5">
                 Billed To (Client Khata):
               </span>
-              <div className="font-extrabold text-cream-950 text-sm">{invoice.customerName}</div>
+              <div className="font-semibold text-cream-950 text-sm">{invoice.customerName}</div>
               <div className="text-cream-500 mt-0.5">Payment Terms: {invoice.paymentType}</div>
             </div>
 
             <div className="text-right">
-              <span className="text-[10px] font-bold text-cream-400 uppercase tracking-wider block mb-0.5">
+              <span className="text-[10px] font-bold text-cream-400 uppercase tracking-[0.01em] block mb-0.5">
                 Invoice Status:
               </span>
               <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${
-                invoice.status === 'PAID'
-                  ? 'bg-emerald-100 text-emerald-800'
-                  : invoice.status === 'PARTIAL'
-                  ? 'bg-amber-100 text-amber-800'
-                  : 'bg-rose-100 text-rose-800'
-              }`}>
+ invoice.status === 'PAID'
+ ? 'bg-emerald-100 text-emerald-800'
+ : invoice.status === 'PARTIAL'
+ ? 'bg-amber-100 text-amber-800'
+ : 'bg-rose-100 text-rose-800'
+ }`}>
                 {invoice.status}
               </span>
             </div>
@@ -145,7 +145,7 @@ export const PrintSaleInvoiceModal: React.FC<PrintSaleInvoiceModalProps> = ({ in
                 <td colSpan={4} className="py-2.5 px-4 text-right font-sans uppercase text-xs">
                   Total Billed Amount:
                 </td>
-                <td className="py-2.5 px-4 text-right text-sm font-extrabold text-cream-950 font-mono">
+                <td className="py-2.5 px-4 text-right text-sm font-semibold text-cream-950 font-mono">
                   {formatMoney(invoice.totalSale)}
                 </td>
               </tr>
@@ -163,7 +163,7 @@ export const PrintSaleInvoiceModal: React.FC<PrintSaleInvoiceModalProps> = ({ in
                 <td colSpan={4} className="py-3 px-4 text-right font-sans uppercase text-xs text-amber-950">
                   Net Balance Payable:
                 </td>
-                <td className="py-3 px-4 text-right text-base font-extrabold text-amber-900 font-mono">
+                <td className="py-3 px-4 text-right text-base font-semibold text-amber-900 font-mono">
                   {formatMoney(invoice.balanceDue)}
                 </td>
               </tr>

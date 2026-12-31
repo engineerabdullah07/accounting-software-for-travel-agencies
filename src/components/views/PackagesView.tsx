@@ -54,7 +54,7 @@ export const PackagesView: React.FC<PackagesViewProps> = ({ externalOpenNew, onC
     <div className="space-y-6 animate-fade-in pb-12">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-cream-950 tracking-tight">Umrah, Hajj & Tour Packages Catalog</h1>
+          <h1 className="text-2xl font-semibold text-cream-950 tracking-tight">Umrah, Hajj & Tour Packages Catalog</h1>
           <p className="text-xs text-cream-500 mt-1">
             Reusable package templates with adult/child/infant pricing and Online Booking Portal visibility toggles.
           </p>
@@ -76,7 +76,7 @@ export const PackagesView: React.FC<PackagesViewProps> = ({ externalOpenNew, onC
             <div key={pkg.id} className="creamy-card p-5 space-y-3 flex flex-col justify-between">
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-gold-100 text-gold-900 border border-gold-200 uppercase">
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-gold-100 text-gold-900 border border-gold-200">
                     {pkg.category} • {pkg.durationDays} Days
                   </span>
                   <div className="flex items-center gap-2 text-[11px]">
@@ -84,8 +84,8 @@ export const PackagesView: React.FC<PackagesViewProps> = ({ externalOpenNew, onC
                       disabled={!hasPerm('addEdit')}
                       onClick={() => updatePackage(pkg.id, { showOnline: !pkg.showOnline })}
                       className={`flex items-center gap-1 px-2 py-0.5 rounded-lg font-bold border ${
-                        pkg.showOnline ? 'bg-sky-50 border-sky-200 text-sky-800' : 'bg-cream-100 border-cream-200 text-cream-500'
-                      }`}
+ pkg.showOnline ? 'bg-sky-50 border-sky-200 text-sky-800' : 'bg-cream-100 border-cream-200 text-cream-500'
+ }`}
                     >
                       <Globe className="w-3 h-3" /> {pkg.showOnline ? 'Online' : 'Hidden'}
                     </button>
@@ -93,14 +93,14 @@ export const PackagesView: React.FC<PackagesViewProps> = ({ externalOpenNew, onC
                       disabled={!hasPerm('addEdit')}
                       onClick={() => updatePackage(pkg.id, { isActive: !pkg.isActive })}
                       className={`flex items-center gap-1 px-2 py-0.5 rounded-lg font-bold border ${
-                        pkg.isActive ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-800'
-                      }`}
+ pkg.isActive ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-800'
+ }`}
                     >
                       <CheckCircle2 className="w-3 h-3" /> {pkg.isActive ? 'Active' : 'Paused'}
                     </button>
                   </div>
                 </div>
-                <h3 className="text-base font-extrabold text-cream-950">{pkg.title}</h3>
+                <h3 className="text-base font-semibold text-cream-950">{pkg.title}</h3>
                 <p className="text-xs text-cream-600">{pkg.description}</p>
                 <div className="text-[11px] text-cream-500 space-y-0.5 pt-1">
                   <div><strong>Airline:</strong> {pkg.airline || 'TBA'} • <strong>Bookings:</strong> {bCount}</div>
@@ -110,16 +110,16 @@ export const PackagesView: React.FC<PackagesViewProps> = ({ externalOpenNew, onC
 
               <div className="grid grid-cols-3 gap-2 pt-3 border-t border-cream-200 text-xs">
                 <div className="p-2 rounded-xl bg-cream-50">
-                  <div className="text-[10px] text-cream-500 font-bold uppercase">Adult</div>
-                  <div className="font-mono font-extrabold text-cream-950">{formatMoney(pkg.priceAdult)}</div>
+                  <div className="text-[10px] text-cream-500 font-bold">Adult</div>
+                  <div className="font-mono font-semibold text-cream-950">{formatMoney(pkg.priceAdult)}</div>
                 </div>
                 <div className="p-2 rounded-xl bg-cream-50">
-                  <div className="text-[10px] text-cream-500 font-bold uppercase">Child</div>
-                  <div className="font-mono font-extrabold text-cream-950">{formatMoney(pkg.priceChild)}</div>
+                  <div className="text-[10px] text-cream-500 font-bold">Child</div>
+                  <div className="font-mono font-semibold text-cream-950">{formatMoney(pkg.priceChild)}</div>
                 </div>
                 <div className="p-2 rounded-xl bg-cream-50">
-                  <div className="text-[10px] text-cream-500 font-bold uppercase">Infant</div>
-                  <div className="font-mono font-extrabold text-cream-950">{formatMoney(pkg.priceInfant)}</div>
+                  <div className="text-[10px] text-cream-500 font-bold">Infant</div>
+                  <div className="font-mono font-semibold text-cream-950">{formatMoney(pkg.priceInfant)}</div>
                 </div>
               </div>
             </div>
@@ -129,9 +129,9 @@ export const PackagesView: React.FC<PackagesViewProps> = ({ externalOpenNew, onC
 
       {isOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl border border-cream-200 shadow-creamy-lg max-w-lg w-full p-6 space-y-4 my-8 text-xs">
+          <div className="bg-white rounded-2xl border border-cream-200 shadow-creamy max-w-lg w-full p-6 space-y-4 my-8 text-xs">
             <div className="flex justify-between items-center pb-2 border-b">
-              <h3 className="text-base font-extrabold text-cream-950 flex items-center gap-2"><Package className="w-4 h-4 text-gold-600" /> Create Travel Package</h3>
+              <h3 className="text-base font-semibold text-cream-950 flex items-center gap-2"><Package className="w-4 h-4 text-gold-600" /> Create Travel Package</h3>
               <button onClick={close}><X className="w-4 h-4" /></button>
             </div>
             <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-3">

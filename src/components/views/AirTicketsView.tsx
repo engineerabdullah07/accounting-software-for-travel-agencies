@@ -105,7 +105,7 @@ export const AirTicketsView: React.FC<AirTicketsViewProps> = ({ externalOpenNew,
     <div className="space-y-6 animate-fade-in pb-12">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-cream-950 tracking-tight">Air Tickets & PNR Register</h1>
+          <h1 className="text-2xl font-semibold text-cream-950 tracking-tight">Air Tickets & PNR Register</h1>
           <p className="text-xs text-cream-500 mt-1">
             Track GDS PNRs, On-Hold time limits, multi-sector legs, fare rules, per-passenger e-tickets, and WhatsApp sharing.
           </p>
@@ -123,20 +123,20 @@ export const AirTicketsView: React.FC<AirTicketsViewProps> = ({ externalOpenNew,
       {/* Summary KPI */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
         <div className="creamy-card p-4">
-          <div className="text-[10px] font-bold text-cream-500 uppercase">Total Tickets</div>
-          <div className="text-xl font-extrabold text-cream-950 mt-1">{filtered.length}</div>
+          <div className="text-[10px] font-bold text-cream-500">Total Tickets</div>
+          <div className="text-xl font-semibold text-cream-950 mt-1">{filtered.length}</div>
         </div>
         <div className="creamy-card p-4">
-          <div className="text-[10px] font-bold text-cream-500 uppercase">Ticket Sales</div>
-          <div className="text-xl font-extrabold font-mono text-cream-950 mt-1">{formatMoney(totalSale)}</div>
+          <div className="text-[10px] font-bold text-cream-500">Ticket Sales</div>
+          <div className="text-xl font-semibold font-mono text-cream-950 mt-1">{formatMoney(totalSale)}</div>
         </div>
         <div className="creamy-card p-4">
-          <div className="text-[10px] font-bold text-cream-500 uppercase">Ticketing Margin</div>
-          <div className="text-xl font-extrabold font-mono text-emerald-700 mt-1">{formatMoney(totalProfit)}</div>
+          <div className="text-[10px] font-bold text-cream-500">Ticketing Margin</div>
+          <div className="text-xl font-semibold font-mono text-emerald-700 mt-1">{formatMoney(totalProfit)}</div>
         </div>
         <div className="creamy-card p-4 border-rose-200 bg-rose-50/40">
-          <div className="text-[10px] font-bold text-rose-700 uppercase">On Hold PNRs</div>
-          <div className="text-xl font-extrabold text-rose-900 mt-1">{onHoldCount}</div>
+          <div className="text-[10px] font-bold text-rose-700">On Hold PNRs</div>
+          <div className="text-xl font-semibold text-rose-900 mt-1">{onHoldCount}</div>
         </div>
       </div>
 
@@ -147,7 +147,7 @@ export const AirTicketsView: React.FC<AirTicketsViewProps> = ({ externalOpenNew,
           <input
             value={search}
             onChange={e => setSearch(e.target.value)}
-            placeholder="Search PNR, Ticket Ref, Airline, Client..."
+            placeholder="Search PNR, Ticket Ref, Airline, Client"
             className="w-full pl-8 pr-3 py-1.5 bg-cream-50 border border-cream-200 rounded-lg"
           />
         </div>
@@ -173,7 +173,7 @@ export const AirTicketsView: React.FC<AirTicketsViewProps> = ({ externalOpenNew,
       <div className="creamy-card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-cream-100/70 border-b border-cream-200 text-cream-600 uppercase text-[10px] font-bold">
+            <thead className="bg-cream-100/70 border-b border-cream-200 text-cream-600 text-[10px] font-bold">
               <tr>
                 <th className="py-3 px-4">PNR / Ref</th>
                 <th className="py-3 px-3">Airline & GDS</th>
@@ -188,7 +188,7 @@ export const AirTicketsView: React.FC<AirTicketsViewProps> = ({ externalOpenNew,
               {filtered.map(t => (
                 <tr key={t.id} className="hover:bg-cream-50/70">
                   <td className="py-3 px-4 font-mono">
-                    <div className="font-extrabold text-sm text-cream-950">{t.pnr}</div>
+                    <div className="font-semibold text-sm text-cream-950">{t.pnr}</div>
                     <div className="text-[10px] text-cream-500">{t.ticketRef} • {t.issueDate}</div>
                     {t.status === 'ON_HOLD' && t.timeLimit && (
                       <div className="text-[10px] font-bold text-rose-700 flex items-center gap-1 mt-0.5">
@@ -220,10 +220,10 @@ export const AirTicketsView: React.FC<AirTicketsViewProps> = ({ externalOpenNew,
                       disabled={!hasPerm('addEdit')}
                       onChange={e => updateTicket(t.id, { status: e.target.value as TicketStatus })}
                       className={`px-2 py-1 rounded-lg text-[10px] font-bold border ${
-                        t.status === 'ISSUED' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' :
-                        t.status === 'ON_HOLD' ? 'bg-rose-50 border-rose-300 text-rose-800' :
-                        'bg-cream-100 border-cream-200 text-cream-800'
-                      }`}
+ t.status === 'ISSUED' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' :
+ t.status === 'ON_HOLD' ? 'bg-rose-50 border-rose-300 text-rose-800' :
+ 'bg-cream-100 border-cream-200 text-cream-800'
+ }`}
                     >
                       <option value="ON_HOLD">ON HOLD</option>
                       <option value="ISSUED">ISSUED</option>
@@ -253,9 +253,9 @@ export const AirTicketsView: React.FC<AirTicketsViewProps> = ({ externalOpenNew,
       {/* New Air Ticket Modal */}
       {isOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl border border-cream-200 shadow-creamy-lg max-w-3xl w-full p-6 space-y-4 my-8 text-xs">
+          <div className="bg-white rounded-2xl border border-cream-200 shadow-creamy max-w-3xl w-full p-6 space-y-4 my-8 text-xs">
             <div className="flex justify-between items-center pb-3 border-b">
-              <h3 className="text-base font-extrabold text-cream-950 flex items-center gap-2"><Plane className="w-4 h-4 text-gold-600" /> Issue / Log Air Ticket</h3>
+              <h3 className="text-base font-semibold text-cream-950 flex items-center gap-2"><Plane className="w-4 h-4 text-gold-600" /> Issue / Log Air Ticket</h3>
               <button onClick={closeNew}><X className="w-5 h-5" /></button>
             </div>
 
@@ -379,7 +379,7 @@ export const AirTicketsView: React.FC<AirTicketsViewProps> = ({ externalOpenNew,
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overflow-y-auto">
           <div className="bg-white rounded-2xl max-w-2xl w-full p-6 space-y-4 my-8 text-xs">
             <div className="flex justify-between items-center pb-3 border-b print:hidden">
-              <span className="font-bold uppercase text-cream-500">Ticket Itinerary & Fare Strip</span>
+              <span className="font-bold text-cream-500">Ticket Itinerary & Fare Strip</span>
               <div className="flex gap-2">
                 <button onClick={() => shareWhatsApp(selectedTicket)} className="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold flex items-center gap-1">
                   <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
@@ -394,20 +394,20 @@ export const AirTicketsView: React.FC<AirTicketsViewProps> = ({ externalOpenNew,
             <div className="border-2 border-cream-900 rounded-xl p-5 space-y-4">
               <div className="flex justify-between items-start border-b pb-3">
                 <div>
-                  <h2 className="text-lg font-extrabold text-cream-950">{agencyProfile.agencyName}</h2>
+                  <h2 className="text-lg font-semibold text-cream-950">{agencyProfile.agencyName}</h2>
                   <div className="text-cream-500">{selectedTicket.airline} • GDS: {selectedTicket.gds} • Cabin: {selectedTicket.cabin}</div>
                 </div>
                 <div className="text-right font-mono">
-                  <div className="text-lg font-extrabold">PNR: {selectedTicket.pnr}</div>
+                  <div className="text-lg font-semibold">PNR: {selectedTicket.pnr}</div>
                   <div>{selectedTicket.ticketRef} • {selectedTicket.status}</div>
                 </div>
               </div>
 
               <div className="space-y-2">
-                <div className="font-bold text-cream-700 uppercase text-[10px]">Flight Itinerary</div>
+                <div className="font-bold text-cream-700 text-[10px]">Flight Itinerary</div>
                 {selectedTicket.segments.map((s, i) => (
                   <div key={i} className="p-2.5 rounded-xl bg-cream-50 border border-cream-200 flex items-center justify-between font-mono">
-                    <span className="font-extrabold text-cream-950">{s.from} → {s.to}</span>
+                    <span className="font-semibold text-cream-950">{s.from} → {s.to}</span>
                     <span>{s.flight} • {s.date}</span>
                     <span>{s.dep} - {s.arr} (RBD {s.rbd})</span>
                   </div>
@@ -415,7 +415,7 @@ export const AirTicketsView: React.FC<AirTicketsViewProps> = ({ externalOpenNew,
               </div>
 
               <div className="space-y-1.5">
-                <div className="font-bold text-cream-700 uppercase text-[10px]">Passengers</div>
+                <div className="font-bold text-cream-700 text-[10px]">Passengers</div>
                 {selectedTicket.passengers.map((p, i) => (
                   <div key={i} className="p-2 rounded-lg border border-cream-200 flex justify-between font-mono">
                     <span className="font-bold">{p.name} ({p.type})</span>

@@ -51,7 +51,7 @@ export const NewPartyModal: React.FC<NewPartyModalProps> = ({ isOpen, onClose, d
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 overflow-y-auto animate-fade-in">
-      <div className="bg-white rounded-2xl border border-cream-200 shadow-creamy-lg max-w-md w-full p-6 space-y-4 my-8">
+      <div className="bg-white rounded-2xl border border-cream-200 shadow-creamy max-w-md w-full p-6 space-y-4 my-8">
         
         <div className="flex items-center justify-between pb-3 border-b border-cream-200">
           <div className="flex items-center gap-2.5">
@@ -76,18 +76,18 @@ export const NewPartyModal: React.FC<NewPartyModalProps> = ({ isOpen, onClose, d
             <button
               type="button"
               onClick={() => setType('CUSTOMER')}
-              className={`py-1.5 rounded-lg transition-all ${
-                type === 'CUSTOMER' ? 'bg-gold-500 text-white shadow-sm' : 'text-cream-700 hover:text-cream-950'
-              }`}
+              className={`py-1.5 rounded-lg transition-colors ${
+ type === 'CUSTOMER' ? 'bg-gold-500 text-white shadow-sm' : 'text-cream-700 hover:text-cream-950'
+ }`}
             >
               Client (Customer)
             </button>
             <button
               type="button"
               onClick={() => setType('SUPPLIER')}
-              className={`py-1.5 rounded-lg transition-all ${
-                type === 'SUPPLIER' ? 'bg-gold-500 text-white shadow-sm' : 'text-cream-700 hover:text-cream-950'
-              }`}
+              className={`py-1.5 rounded-lg transition-colors ${
+ type === 'SUPPLIER' ? 'bg-gold-500 text-white shadow-sm' : 'text-cream-700 hover:text-cream-950'
+ }`}
             >
               Supplier (Airline/Vendor)
             </button>
@@ -205,7 +205,7 @@ export const NewPartyModal: React.FC<NewPartyModalProps> = ({ isOpen, onClose, d
             </button>
             <button
               type="submit"
-              className="px-5 py-2 rounded-xl bg-gold-500 hover:bg-gold-600 text-white font-bold shadow-creamy active:scale-95 transition-all"
+              className="px-5 py-2 rounded-xl bg-gold-500 hover:bg-gold-600 text-white font-bold shadow-creamy transition-colors"
             >
               Save Party Khata
             </button>

@@ -25,7 +25,7 @@ export const FollowUpsView: React.FC = () => {
   return (
     <div className="space-y-6 animate-fade-in pb-12">
       <div>
-        <h1 className="text-2xl font-extrabold text-cream-950 tracking-tight">CRM Follow-ups Desk</h1>
+        <h1 className="text-2xl font-semibold text-cream-950 tracking-tight">CRM Follow-ups Desk</h1>
         <p className="text-xs text-cream-500 mt-1">
           Daily call queue with one-click WhatsApp Roman-Urdu follow-up templates and instant outcome buttons.
         </p>
@@ -57,7 +57,7 @@ export const FollowUpsView: React.FC = () => {
             <div key={l.id} className="creamy-card p-5 space-y-3 text-xs">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <div className="font-extrabold text-sm text-cream-950">{l.name}</div>
+                  <div className="font-semibold text-sm text-cream-950">{l.name}</div>
                   <div className="text-cream-500">{l.phone} • {l.category} • {formatMoney(l.estimatedValue)}</div>
                 </div>
                 <span className="px-2 py-0.5 rounded-full bg-gold-100 text-gold-900 font-bold text-[10px]">{l.stage}</span>

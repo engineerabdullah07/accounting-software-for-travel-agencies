@@ -23,7 +23,7 @@ export const CashBankView: React.FC = () => {
     <div className="space-y-6 animate-fade-in pb-12">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-cream-950 tracking-tight">
+          <h1 className="text-2xl font-semibold text-cream-950 tracking-tight">
             Cash Book & Bank Account Registers
           </h1>
           <p className="text-xs text-cream-500 mt-1">
@@ -49,24 +49,24 @@ export const CashBankView: React.FC = () => {
             <div
               key={acc.id}
               onClick={() => setSelectedAccountId(acc.id)}
-              className={`p-4 rounded-2xl border cursor-pointer transition-all ${
-                isSelected
-                  ? 'bg-cream-900 text-white border-cream-800 shadow-creamy ring-2 ring-gold-400/30'
-                  : 'bg-white border-cream-200 hover:border-gold-300 text-cream-900'
-              }`}
+              className={`p-4 rounded-2xl border cursor-pointer transition-colors ${
+ isSelected
+ ? 'bg-cream-900 text-white border-cream-800 shadow-creamy ring-2 ring-gold-400/30'
+ : 'bg-white border-cream-200 hover:border-gold-300 text-cream-900'
+ }`}
             >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-mono font-bold text-gold-400">{acc.code}</span>
                 <div className={`w-7 h-7 rounded-lg flex items-center justify-center ${
-                  isSelected ? 'bg-white/10 text-gold-300' : 'bg-cream-100 text-cream-700'
-                }`}>
+ isSelected ? 'bg-white/10 text-gold-300' : 'bg-cream-100 text-cream-700'
+ }`}>
                   {isCash ? <Wallet className="w-3.5 h-3.5" /> : <Building2 className="w-3.5 h-3.5" />}
                 </div>
               </div>
               <div className="mt-2 font-bold text-xs truncate">{acc.name}</div>
               <div className="mt-2 pt-2 border-t border-cream-200/40 flex justify-between items-center text-xs">
                 <span className="text-[10px] opacity-70">Current Balance:</span>
-                <span className={`font-mono font-extrabold text-sm ${isSelected ? 'text-gold-300' : 'text-emerald-800'}`}>
+                <span className={`font-mono font-semibold text-sm ${isSelected ? 'text-gold-300' : 'text-emerald-800'}`}>
                   {formatMoney(acc.balance)}
                 </span>
               </div>
@@ -79,8 +79,8 @@ export const CashBankView: React.FC = () => {
       <div className="creamy-card p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-cream-200 pb-3">
           <div>
-            <span className="text-[10px] font-bold text-cream-400 uppercase tracking-wider">Account Register</span>
-            <h2 className="text-lg font-extrabold text-cream-950 mt-0.5">
+            <span className="text-[10px] font-bold text-cream-400 tracking-[0.01em]">Account Register</span>
+            <h2 className="text-lg font-semibold text-cream-950 mt-0.5">
               {selectedAccount?.code} - {selectedAccount?.name}
             </h2>
           </div>
@@ -105,7 +105,7 @@ export const CashBankView: React.FC = () => {
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-cream-100/70 border-b border-cream-200 text-cream-600 font-semibold uppercase text-[10px] tracking-wider">
+            <thead className="bg-cream-100/70 border-b border-cream-200 text-cream-600 font-semibold text-[10px] tracking-[0.01em]">
               <tr>
                 <th className="py-2.5 px-4 w-28">Date</th>
                 <th className="py-2.5 px-3 w-32">Voucher #</th>
@@ -143,7 +143,7 @@ export const CashBankView: React.FC = () => {
             </tbody>
             <tfoot className="bg-cream-100/80 font-bold border-t border-cream-200 text-xs">
               <tr>
-                <td colSpan={3} className="py-2.5 px-4 text-right font-sans uppercase text-[10px] text-cream-600">
+                <td colSpan={3} className="py-2.5 px-4 text-right font-sans text-[10px] text-cream-600">
                   Total Movement:
                 </td>
                 <td className="py-2.5 px-3 text-right text-emerald-900 font-mono">

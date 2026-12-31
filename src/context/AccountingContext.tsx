@@ -280,7 +280,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       setActiveBranchId(initialBranch);
       await refreshAll(initialBranch);
       setCurrentUser(data.user);
-      showToast('Welcome Back', `Signed in as ${data.user.fullName} (${data.user.role}).`, 'success');
+      showToast('Signed In', `Signed in as ${data.user.fullName} (${data.user.role}).`, 'success');
       return true;
     } catch (err: any) {
       showToast('Sign In Failed', err?.message || 'Invalid credentials', 'error');
@@ -304,7 +304,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const unlockApp = (pin: string): boolean => {
     if (pin.trim() === (agencyProfile.pinCode || '1234')) {
       setIsLocked(false);
-      showToast('Screen Unlocked', `Welcome back to ${agencyProfile.agencyName}.`, 'success');
+      showToast('Workspace Unlocked', `Unlocked ${agencyProfile.agencyName}.`, 'success');
       return true;
     }
     showToast('Incorrect PIN', 'Please enter the 4-digit security PIN.', 'error');

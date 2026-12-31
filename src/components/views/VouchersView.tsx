@@ -42,7 +42,7 @@ export const VouchersView: React.FC<VouchersViewProps> = ({ onOpenQuickAction, o
     <div className="space-y-6 animate-fade-in pb-12">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-cream-950 tracking-tight">
+          <h1 className="text-2xl font-semibold text-cream-950 tracking-tight">
             Vouchers & Maker-Checker Approvals
           </h1>
           <p className="text-xs text-cream-500 mt-1">
@@ -86,7 +86,7 @@ export const VouchersView: React.FC<VouchersViewProps> = ({ onOpenQuickAction, o
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search voucher #, party, ref, narration..."
+            placeholder="Search voucher #, party, ref, narration"
             className="w-full pl-9 pr-3 py-1.5 bg-cream-50 border border-cream-200 rounded-lg"
           />
         </div>
@@ -102,8 +102,8 @@ export const VouchersView: React.FC<VouchersViewProps> = ({ onOpenQuickAction, o
                 key={s.id}
                 onClick={() => setApprovalFilter(s.id)}
                 className={`px-2.5 py-1 rounded-lg font-bold ${
-                  approvalFilter === s.id ? 'bg-white text-cream-950 shadow-sm' : 'text-cream-600'
-                }`}
+ approvalFilter === s.id ? 'bg-white text-cream-950 shadow-sm' : 'text-cream-600'
+ }`}
               >
                 {s.label}
               </button>
@@ -116,8 +116,8 @@ export const VouchersView: React.FC<VouchersViewProps> = ({ onOpenQuickAction, o
                 key={tab}
                 onClick={() => setFilterType(tab)}
                 className={`px-2.5 py-1 rounded-lg font-semibold ${
-                  filterType === tab ? 'bg-white text-cream-950 shadow-sm' : 'text-cream-600'
-                }`}
+ filterType === tab ? 'bg-white text-cream-950 shadow-sm' : 'text-cream-600'
+ }`}
               >
                 {tab}
               </button>
@@ -130,7 +130,7 @@ export const VouchersView: React.FC<VouchersViewProps> = ({ onOpenQuickAction, o
       <div className="creamy-card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-cream-100/70 border-b border-cream-200 text-cream-600 font-semibold uppercase text-[10px]">
+            <thead className="bg-cream-100/70 border-b border-cream-200 text-cream-600 font-semibold text-[10px]">
               <tr>
                 <th className="py-3 px-3 w-8"></th>
                 <th className="py-3 px-3">Voucher # / Date</th>
@@ -163,10 +163,10 @@ export const VouchersView: React.FC<VouchersViewProps> = ({ onOpenQuickAction, o
                     </td>
                     <td className="py-3 px-3">
                       <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                        v.type === 'RV' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' :
-                        v.type === 'PV' ? 'bg-rose-50 text-rose-800 border border-rose-200' :
-                        'bg-cream-100 text-cream-800 border border-cream-200'
-                      }`}>
+ v.type === 'RV' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' :
+ v.type === 'PV' ? 'bg-rose-50 text-rose-800 border border-rose-200' :
+ 'bg-cream-100 text-cream-800 border border-cream-200'
+ }`}>
                         {v.type}
                       </span>
                     </td>
@@ -178,7 +178,7 @@ export const VouchersView: React.FC<VouchersViewProps> = ({ onOpenQuickAction, o
                       <div>Dr: {v.debitAccountName}</div>
                       <div>Cr: {v.creditAccountName}</div>
                     </td>
-                    <td className="py-3 px-3 text-right font-mono font-extrabold text-sm text-cream-950">
+                    <td className="py-3 px-3 text-right font-mono font-semibold text-sm text-cream-950">
                       {formatMoney(v.amount)}
                     </td>
                     <td className="py-3 px-3 text-center">

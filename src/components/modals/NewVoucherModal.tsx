@@ -102,13 +102,13 @@ export const NewVoucherModal: React.FC<NewVoucherModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 overflow-y-auto animate-fade-in">
-      <div className="bg-white rounded-2xl border border-cream-200 shadow-creamy-lg max-w-lg w-full p-6 space-y-4 my-8">
+      <div className="bg-white rounded-2xl border border-cream-200 shadow-creamy max-w-lg w-full p-6 space-y-4 my-8">
         
         <div className="flex items-center justify-between pb-3 border-b border-cream-200">
           <div className="flex items-center gap-2.5">
             <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${
-              type === 'RV' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
-            }`}>
+ type === 'RV' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
+ }`}>
               {type === 'RV' ? <ArrowDownLeft className="w-4 h-4" /> : <ArrowUpRight className="w-4 h-4" />}
             </div>
             <div>
@@ -130,36 +130,36 @@ export const NewVoucherModal: React.FC<NewVoucherModalProps> = ({
             <button
               type="button"
               onClick={() => handleTypeSwitch('RV')}
-              className={`py-1.5 rounded-lg transition-all ${
-                type === 'RV' ? 'bg-emerald-600 text-white shadow-sm' : 'text-cream-700 hover:text-cream-950'
-              }`}
+              className={`py-1.5 rounded-lg transition-colors ${
+ type === 'RV' ? 'bg-emerald-600 text-white shadow-sm' : 'text-cream-700 hover:text-cream-950'
+ }`}
             >
               Receipt (RV)
             </button>
             <button
               type="button"
               onClick={() => handleTypeSwitch('PV')}
-              className={`py-1.5 rounded-lg transition-all ${
-                type === 'PV' ? 'bg-rose-600 text-white shadow-sm' : 'text-cream-700 hover:text-cream-950'
-              }`}
+              className={`py-1.5 rounded-lg transition-colors ${
+ type === 'PV' ? 'bg-rose-600 text-white shadow-sm' : 'text-cream-700 hover:text-cream-950'
+ }`}
             >
               Payment (PV)
             </button>
             <button
               type="button"
               onClick={() => handleTypeSwitch('JV')}
-              className={`py-1.5 rounded-lg transition-all ${
-                type === 'JV' ? 'bg-cream-900 text-gold-300 shadow-sm' : 'text-cream-700 hover:text-cream-950'
-              }`}
+              className={`py-1.5 rounded-lg transition-colors ${
+ type === 'JV' ? 'bg-cream-900 text-gold-300 shadow-sm' : 'text-cream-700 hover:text-cream-950'
+ }`}
             >
               Journal (JV)
             </button>
             <button
               type="button"
               onClick={() => handleTypeSwitch('CN')}
-              className={`py-1.5 rounded-lg transition-all ${
-                type === 'CN' ? 'bg-sky-600 text-white shadow-sm' : 'text-cream-700 hover:text-cream-950'
-              }`}
+              className={`py-1.5 rounded-lg transition-colors ${
+ type === 'CN' ? 'bg-sky-600 text-white shadow-sm' : 'text-cream-700 hover:text-cream-950'
+ }`}
             >
               Credit Note
             </button>
@@ -195,7 +195,7 @@ export const NewVoucherModal: React.FC<NewVoucherModalProps> = ({
                 required
                 value={amount}
                 onChange={(e) => setAmount(Number(e.target.value))}
-                className="w-full px-3 py-2 bg-cream-50/70 border border-cream-200 rounded-lg font-mono font-extrabold text-sm text-cream-950"
+                className="w-full px-3 py-2 bg-cream-50/70 border border-cream-200 rounded-lg font-mono font-semibold text-sm text-cream-950"
               />
             </div>
             <div>
@@ -275,7 +275,7 @@ export const NewVoucherModal: React.FC<NewVoucherModalProps> = ({
               rows={2}
               value={narration}
               onChange={(e) => setNarration(e.target.value)}
-              placeholder="e.g. Payment received against invoice for Emirates tickets..."
+              placeholder="e.g. Payment received against invoice for Emirates tickets"
               className="w-full px-3 py-2 bg-cream-50/70 border border-cream-200 rounded-lg text-cream-900"
             />
           </div>
@@ -290,9 +290,9 @@ export const NewVoucherModal: React.FC<NewVoucherModalProps> = ({
             </button>
             <button
               type="submit"
-              className={`px-5 py-2 rounded-xl text-white font-bold shadow-creamy active:scale-95 transition-all ${
-                type === 'RV' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-600 hover:bg-rose-700'
-              }`}
+              className={`px-5 py-2 rounded-xl text-white font-bold shadow-creamy transition-colors ${
+ type === 'RV' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-600 hover:bg-rose-700'
+ }`}
             >
               Post {type} Voucher to Ledger
             </button>

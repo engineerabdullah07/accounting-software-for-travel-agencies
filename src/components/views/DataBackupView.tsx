@@ -89,7 +89,7 @@ export const DataBackupView: React.FC = () => {
   return (
     <div className="space-y-6 animate-fade-in pb-12 max-w-4xl">
       <div>
-        <h1 className="text-2xl font-extrabold text-cream-950 tracking-tight">
+        <h1 className="text-2xl font-semibold text-cream-950 tracking-tight">
           Excel / CSV Import & Accounting Data Backup
         </h1>
         <p className="text-xs text-cream-500 mt-1">
@@ -126,7 +126,7 @@ export const DataBackupView: React.FC = () => {
             rows={5}
             disabled={posting} value={csvText}
             onChange={(e) => { setCsvText(e.target.value); setImportError(''); }}
-            placeholder="Paste rows from Excel or CSV here..."
+            placeholder="Paste rows from Excel or CSV here"
             aria-invalid={importError ? 'true' : 'false'}
             className="w-full p-3 font-mono text-xs bg-cream-50/70 border border-cream-200 rounded-xl text-cream-900 focus:outline-none focus:ring-2 focus:ring-gold-500/40"
           />
@@ -145,7 +145,7 @@ export const DataBackupView: React.FC = () => {
           <button
             type="button"
             disabled={posting} onClick={handleImportCsv}
-            className="px-4 py-2 rounded-xl bg-gold-500 hover:bg-gold-600 disabled:opacity-60 text-white font-bold shadow-creamy active:scale-95 transition-all"
+            className="px-4 py-2 rounded-xl bg-gold-500 hover:bg-gold-600 disabled:opacity-60 text-white font-bold shadow-creamy transition-colors"
           >
             {posting ? 'Importing…' : 'Review Invoices Before Posting'}
           </button>
@@ -171,7 +171,7 @@ export const DataBackupView: React.FC = () => {
           </p>
           <button
             onClick={exportDatabaseJSON}
-            className="w-full py-2 rounded-xl bg-cream-900 text-gold-300 font-bold text-xs hover:bg-cream-800 shadow-creamy active:scale-95 transition-all"
+            className="w-full py-2 rounded-xl bg-cream-900 text-gold-300 font-bold text-xs hover:bg-cream-800 shadow-creamy transition-colors"
           >
             Download JSON Snapshot
           </button>

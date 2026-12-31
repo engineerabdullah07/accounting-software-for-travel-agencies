@@ -41,7 +41,7 @@ export const PilgrimsView: React.FC = () => {
     <div className="space-y-6 animate-fade-in pb-12">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-cream-950 tracking-tight">Pilgrims & Visa Tracker</h1>
+          <h1 className="text-2xl font-semibold text-cream-950 tracking-tight">Pilgrims & Visa Tracker</h1>
           <p className="text-xs text-cream-500 mt-1">
             Track passports, CNICs, Mahram relations, demographics, and real-time Umrah/Hajj/Visit Visa status.
           </p>
@@ -67,10 +67,10 @@ export const PilgrimsView: React.FC = () => {
           <button
             key={c.k}
             onClick={() => setVisaFilter(c.k)}
-            className={`p-3.5 rounded-2xl border text-left transition-all ${c.tone} ${visaFilter === c.k ? 'ring-2 ring-gold-400' : ''}`}
+            className={`p-3.5 rounded-2xl border text-left transition-colors ${c.tone} ${visaFilter === c.k ? 'ring-2 ring-gold-400' : ''}`}
           >
-            <div className="text-[10px] font-bold uppercase opacity-75">{c.label}</div>
-            <div className="text-xl font-extrabold mt-0.5">{c.count}</div>
+            <div className="text-[10px] font-bold opacity-75">{c.label}</div>
+            <div className="text-xl font-semibold mt-0.5">{c.count}</div>
           </button>
         ))}
       </div>
@@ -82,7 +82,7 @@ export const PilgrimsView: React.FC = () => {
           <input
             value={search}
             onChange={e => setSearch(e.target.value)}
-            placeholder="Search Pilgrim Name, Passport #, CNIC..."
+            placeholder="Search Pilgrim Name, Passport #, CNIC"
             className="w-full pl-8 pr-3 py-1.5 text-xs bg-cream-50 border border-cream-200 rounded-lg"
           />
         </div>
@@ -95,7 +95,7 @@ export const PilgrimsView: React.FC = () => {
       <div className="creamy-card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-cream-100/70 border-b border-cream-200 text-cream-600 uppercase text-[10px] font-bold">
+            <thead className="bg-cream-100/70 border-b border-cream-200 text-cream-600 text-[10px] font-bold">
               <tr>
                 <th className="py-3 px-4">Pilgrim Name</th>
                 <th className="py-3 px-3">Booking #</th>
@@ -127,11 +127,11 @@ export const PilgrimsView: React.FC = () => {
                         disabled={!hasPerm('addEdit')}
                         onChange={e => updatePilgrim(p.id, { visaStatus: e.target.value as VisaStatus })}
                         className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border ${
-                          p.visaStatus === 'ISSUED' ? 'bg-emerald-50 border-emerald-300 text-emerald-800' :
-                          p.visaStatus === 'APPLIED' ? 'bg-sky-50 border-sky-300 text-sky-800' :
-                          p.visaStatus === 'REJECTED' ? 'bg-rose-50 border-rose-300 text-rose-800' :
-                          'bg-amber-50 border-amber-300 text-amber-800'
-                        }`}
+ p.visaStatus === 'ISSUED' ? 'bg-emerald-50 border-emerald-300 text-emerald-800' :
+ p.visaStatus === 'APPLIED' ? 'bg-sky-50 border-sky-300 text-sky-800' :
+ p.visaStatus === 'REJECTED' ? 'bg-rose-50 border-rose-300 text-rose-800' :
+ 'bg-amber-50 border-amber-300 text-amber-800'
+ }`}
                       >
                         <option value="NOT_APPLIED">NOT APPLIED</option>
                         <option value="APPLIED">APPLIED</option>
@@ -149,9 +149,9 @@ export const PilgrimsView: React.FC = () => {
 
       {showAdd && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
-          <div className="bg-white rounded-2xl border border-cream-200 shadow-creamy-lg max-w-lg w-full p-6 space-y-4 text-xs">
+          <div className="bg-white rounded-2xl border border-cream-200 shadow-creamy max-w-lg w-full p-6 space-y-4 text-xs">
             <div className="flex justify-between items-center pb-2 border-b">
-              <h3 className="text-base font-extrabold text-cream-950 flex items-center gap-2"><UserCheck className="w-4 h-4 text-gold-600" /> Add Pilgrim / Traveller</h3>
+              <h3 className="text-base font-semibold text-cream-950 flex items-center gap-2"><UserCheck className="w-4 h-4 text-gold-600" /> Add Pilgrim / Traveller</h3>
               <button onClick={() => setShowAdd(false)}><X className="w-4 h-4" /></button>
             </div>
             <form onSubmit={handleCreate} className="grid grid-cols-2 gap-3">
