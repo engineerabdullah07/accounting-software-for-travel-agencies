@@ -43,19 +43,19 @@ export const AgencySecurityModal: React.FC<AgencySecurityModalProps> = ({
   const [phone, setPhone] = useState(agencyProfile.phone || '');
   const [email, setEmail] = useState(agencyProfile.email || '');
   const [address, setAddress] = useState(agencyProfile.address || '');
-  const [pinCode, setPinCode] = useState(agencyProfile.pinCode || '1234');
+  const [pinCode, setPinCode] = useState('');
   const [isLockEnabled, setIsLockEnabled] = useState(agencyProfile.isLockEnabled);
 
   // New clean agency state
   const [showWipeConfirm, setShowWipeConfirm] = useState(false);
   const [newAgencyNameInput, setNewAgencyNameInput] = useState('');
-  const [newAgencyPinInput, setNewAgencyPinInput] = useState('1234');
+  const [newAgencyPinInput, setNewAgencyPinInput] = useState('');
 
   if (!isOpen) return null;
 
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
-    if (pinCode.length !== 4 || !/^\d+$/.test(pinCode)) {
+    if (pinCode && !/^\d{4}$/.test(pinCode)) {
       alert('PIN Code must be exactly 4 numeric digits.');
       return;
     }
@@ -66,7 +66,7 @@ export const AgencySecurityModal: React.FC<AgencySecurityModalProps> = ({
       phone,
       email,
       address,
-      pinCode,
+      ...(pinCode ? { pinCode } : {}),
       isLockEnabled
     });
     onClose();
@@ -75,6 +75,10 @@ export const AgencySecurityModal: React.FC<AgencySecurityModalProps> = ({
   const handleConfirmWipe = () => {
     if (!newAgencyNameInput.trim()) {
       alert('Please enter your agency name.');
+      return;
+    }
+    if (!/^\d{4}$/.test(newAgencyPinInput)) {
+      alert('Please choose a 4-digit security PIN.');
       return;
     }
     clearDataForNewAgency(newAgencyNameInput, newAgencyPinInput);
@@ -225,10 +229,10 @@ export const AgencySecurityModal: React.FC<AgencySecurityModalProps> = ({
                   value={pinCode}
                   onChange={(e) => setPinCode(e.target.value.replace(/\D/g, ''))}
                   className="w-full px-3 py-2 text-sm font-mono tracking-normal bg-cream-50/50 border border-cream-300 rounded-lg text-cream-950"
-                  placeholder="1234"
+                  placeholder="••••"
                 />
                 <span className="text-[11px] text-cream-500 mt-1 block">
-                  Software ko kholte waqt yeh PIN manga jayega.
+                  Khali chhorein to purana PIN rahe ga. PIN kabhi screen par show nahi hota.
                 </span>
               </div>
 
@@ -328,7 +332,7 @@ export const AgencySecurityModal: React.FC<AgencySecurityModalProps> = ({
                         maxLength={4}
                         value={newAgencyPinInput}
                         onChange={(e) => setNewAgencyPinInput(e.target.value.replace(/\D/g, ''))}
-                        placeholder="1234"
+                        placeholder="••••"
                         className="w-full px-3 py-1.5 text-xs bg-white border border-rose-300 rounded-lg text-cream-950 font-mono tracking-normal"
                       />
                     </div>

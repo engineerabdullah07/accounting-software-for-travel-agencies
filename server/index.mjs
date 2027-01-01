@@ -100,7 +100,7 @@ function checkRateLimit(req, res, bucket, maxReq) {
 }
 
 app.use((req, res, next) => {
-  if (req.method === 'POST' && (req.path === '/api/auth/login' || req.path === '/api/auth/change-password')) {
+  if (req.method === 'POST' && (req.path === '/api/auth/login' || req.path === '/api/auth/change-password' || req.path === '/api/auth/verify-pin')) {
     if (!checkRateLimit(req, res, 'auth', 10)) return;
   } else if (req.method === 'GET' && req.path === '/api/portal/track') {
     if (!checkRateLimit(req, res, 'track', 25)) return;
@@ -545,6 +545,24 @@ app.post('/api/auth/change-password', requireAuth, (req, res) => {
   res.json({ ok: true });
 });
 
+app.post('/api/auth/verify-pin', requireAuth, (req, res) => {
+  const pin = String(req.body?.pin || '');
+  const row = db.prepare('SELECT pin_code, pin_hash FROM agency_settings WHERE id = 1').get();
+  let ok = false;
+  if (/^\d{4}$/.test(pin) && row) {
+    if (row.pin_hash) {
+      ok = verifyPassword(pin, row.pin_hash);
+    } else if (row.pin_code) {
+      ok = pin === String(row.pin_code);
+      if (ok) {
+        db.prepare("UPDATE agency_settings SET pin_hash = ?, pin_code = '' WHERE id = 1").run(hashPassword(pin));
+      }
+    }
+  }
+  if (!ok) return res.status(403).json({ error: 'Incorrect PIN' });
+  res.json({ ok: true });
+});
+
 app.get('/api/bootstrap', requireAuth, (req, res) => {
   const requestedBranch = req.query.branchId && req.query.branchId !== 'ALL' ? String(req.query.branchId) : null;
   const effectiveBranch = req.user.branchId || requestedBranch;
@@ -712,11 +730,11 @@ app.get('/api/bootstrap', requireAuth, (req, res) => {
       address: settingsRow.address,
       bankDetails: settingsRow.bank_details,
       invoiceTerms: settingsRow.invoice_terms,
-      pinCode: settingsRow.pin_code,
+      pinCode: '',
       isLockEnabled: Boolean(settingsRow.is_lock_enabled),
       whatsappMode: settingsRow.whatsapp_mode,
       whatsappApiUrl: settingsRow.whatsapp_api_url,
-      whatsappApiToken: settingsRow.whatsapp_api_token,
+      whatsappApiToken: '',
       reminderTemplate: settingsRow.reminder_template,
       officeStartTime: settingsRow.office_start_time,
       officeEndTime: settingsRow.office_end_time,
@@ -827,11 +845,14 @@ app.patch('/api/users/:id/rights', requireAuth, requirePerm('settings'), (req, r
 // ==================== SETTINGS & DATA BACKUP ====================
 app.patch('/api/settings', requireAuth, requirePerm('settings'), (req, res) => {
   const p = req.body || {};
+  if (p.pinCode && !/^\d{4}$/.test(String(p.pinCode))) {
+    return res.status(400).json({ error: 'PIN must be exactly 4 digits' });
+  }
   const cur = db.prepare('SELECT * FROM agency_settings WHERE id = 1').get();
   db.prepare(`
     UPDATE agency_settings SET
       agency_name = ?, tagline = ?, license_no = ?, ntn = ?, phone = ?, email = ?, address = ?,
-      bank_details = ?, invoice_terms = ?, pin_code = ?, is_lock_enabled = ?,
+      bank_details = ?, invoice_terms = ?, pin_code = '', pin_hash = ?, is_lock_enabled = ?,
       whatsapp_mode = ?, whatsapp_api_url = ?, whatsapp_api_token = ?, reminder_template = ?,
       office_start_time = ?, office_end_time = ?, weekly_off = ?, customize_json = ?
     WHERE id = 1
@@ -845,11 +866,11 @@ app.patch('/api/settings', requireAuth, requirePerm('settings'), (req, res) => {
     p.address ?? cur.address,
     p.bankDetails ?? cur.bank_details,
     p.invoiceTerms ?? cur.invoice_terms,
-    p.pinCode ?? cur.pin_code,
+    p.pinCode ? hashPassword(String(p.pinCode)) : cur.pin_hash,
     p.isLockEnabled === undefined ? cur.is_lock_enabled : p.isLockEnabled ? 1 : 0,
     p.whatsappMode ?? cur.whatsapp_mode,
     p.whatsappApiUrl ?? cur.whatsapp_api_url,
-    p.whatsappApiToken ?? cur.whatsapp_api_token,
+    p.whatsappApiToken ? p.whatsappApiToken : cur.whatsapp_api_token,
     p.reminderTemplate ?? cur.reminder_template,
     p.officeStartTime ?? cur.office_start_time,
     p.officeEndTime ?? cur.office_end_time,
@@ -862,6 +883,9 @@ app.patch('/api/settings', requireAuth, requirePerm('settings'), (req, res) => {
 
 app.post('/api/data/reset-agency', requireAuth, requirePerm('settings'), (req, res) => {
   const { agencyName, pinCode } = req.body || {};
+  if (!/^\d{4}$/.test(String(pinCode || ''))) {
+    return res.status(400).json({ error: 'A 4-digit security PIN is required' });
+  }
   db.exec(`
     DELETE FROM pilgrims;
     DELETE FROM bookings;
@@ -875,9 +899,9 @@ app.post('/api/data/reset-agency', requireAuth, requirePerm('settings'), (req, r
     DELETE FROM notifications;
     UPDATE accounts SET balance = 0;
   `);
-  db.prepare('UPDATE agency_settings SET agency_name = ?, pin_code = ? WHERE id = 1').run(
+  db.prepare("UPDATE agency_settings SET agency_name = ?, pin_code = '', pin_hash = ? WHERE id = 1").run(
     agencyName || 'My Travel Agency',
-    pinCode || '1234'
+    hashPassword(String(pinCode))
   );
   logActivity(req, 'RESET_AGENCY', 'SYSTEM', 'reset', `Initialized fresh workspace for ${agencyName}`);
   res.json({ ok: true });

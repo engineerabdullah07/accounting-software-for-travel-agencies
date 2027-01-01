@@ -62,7 +62,7 @@ interface AccountingContextType {
   agencyProfile: AgencyProfile;
   deviceFingerprint: string;
   isLocked: boolean;
-  unlockApp: (pin: string) => boolean;
+  unlockApp: (pin: string) => Promise<boolean>;
   lockApp: () => void;
   updateAgencyProfile: (profile: Partial<AgencyProfile>) => Promise<void>;
   clearDataForNewAgency: (agencyName: string, pin: string) => Promise<void>;
@@ -156,7 +156,7 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     phone: '+92 300 0000000',
     email: 'accounts@travelagency.com',
     address: 'Office #1, Commercial Area',
-    pinCode: '1234',
+    pinCode: '',
     isLockEnabled: false,
     deviceFingerprint,
     createdAt: new Date().toISOString(),
@@ -301,14 +301,19 @@ export const AccountingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     return Boolean(currentUser.permissions?.[perm]);
   };
 
-  const unlockApp = (pin: string): boolean => {
-    if (pin.trim() === (agencyProfile.pinCode || '1234')) {
+  const unlockApp = async (pin: string): Promise<boolean> => {
+    try {
+      await apiRequest('/api/auth/verify-pin', {
+        method: 'POST',
+        body: JSON.stringify({ pin: pin.trim() }),
+      });
       setIsLocked(false);
       showToast('Workspace Unlocked', `Unlocked ${agencyProfile.agencyName}.`, 'success');
       return true;
+    } catch {
+      showToast('Incorrect PIN', 'Please enter the 4-digit security PIN.', 'error');
+      return false;
     }
-    showToast('Incorrect PIN', 'Please enter the 4-digit security PIN.', 'error');
-    return false;
   };
 
   const lockApp = () => {

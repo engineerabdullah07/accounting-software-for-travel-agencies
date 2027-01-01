@@ -53,9 +53,9 @@ export function seedIfEmpty() {
   db.prepare(`
     INSERT INTO agency_settings (
       id, agency_name, tagline, license_no, ntn, phone, email, address,
-      bank_details, invoice_terms, pin_code, is_lock_enabled, whatsapp_mode,
+      bank_details, invoice_terms, pin_code, pin_hash, is_lock_enabled, whatsapp_mode,
       reminder_template, office_start_time, office_end_time, weekly_off, customize_json
-    ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
     'My Travel Agency',
     'Complete Travel & Tourism Accounting',
@@ -66,7 +66,8 @@ export function seedIfEmpty() {
     'Office #1, Commercial Area, Gulberg III, Lahore',
     'Meezan Bank Ltd · A/C: 0214-0105948210 · IBAN: PK88MEZN0002140105948210',
     '1. Tickets once issued are subject to airline fare & refund rules. 2. Visa approval is solely at Embassy discretion. 3. Please settle credit balances before due date.',
-    '1234',
+    '',
+    hashPassword('1234'),
     0,
     'LINK',
     'Hello {name}, friendly reminder regarding your pending balance of {amount} for {ref}. Please arrange settlement before the due date. Thank you!',

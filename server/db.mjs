@@ -1,4 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
+import { hashPassword } from './auth.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -340,6 +341,15 @@ export function initSchema() {
     db.exec('ALTER TABLE bookings ADD COLUMN idempotency_key TEXT');
   }
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_bookings_idempotency_key ON bookings(idempotency_key) WHERE idempotency_key IS NOT NULL');
+
+  const settingsCols = db.prepare('PRAGMA table_info(agency_settings)').all().map(c => c.name);
+  if (!settingsCols.includes('pin_hash')) {
+    db.exec("ALTER TABLE agency_settings ADD COLUMN pin_hash TEXT DEFAULT ''");
+  }
+  const pinRow = db.prepare('SELECT pin_code, pin_hash FROM agency_settings WHERE id = 1').get();
+  if (pinRow && !pinRow.pin_hash && pinRow.pin_code) {
+    db.prepare("UPDATE agency_settings SET pin_hash = ?, pin_code = '' WHERE id = 1").run(hashPassword(String(pinRow.pin_code)));
+  }
 
   const billCols = db.prepare('PRAGMA table_info(supplier_bills)').all().map(c => c.name);
   if (!billCols.includes('bill_mode')) {

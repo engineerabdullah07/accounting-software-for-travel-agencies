@@ -35,7 +35,7 @@ export const LockScreen: React.FC<LockScreenProps> = () => {
   );
   const [setupTagline] = useState(agencyProfile.tagline || 'Complete Travel & Tourism Accounting');
   const [setupCity, setSetupCity] = useState(agencyProfile.address || '');
-  const [setupPin, setSetupPin] = useState(agencyProfile.pinCode || '1234');
+  const [setupPin, setSetupPin] = useState('');
   const [setupModeType, setSetupModeType] = useState<'clean' | 'demo'>('clean');
 
   const [pin, setPin] = useState('');
@@ -56,8 +56,8 @@ export const LockScreen: React.FC<LockScreenProps> = () => {
     setFeedbackMsg('');
   };
 
-  const verifyPin = (pinToTest: string) => {
-    const success = unlockApp(pinToTest);
+  const verifyPin = async (pinToTest: string) => {
+    const success = await unlockApp(pinToTest);
     if (!success) {
       setFeedbackMsg('Incorrect PIN. Please try again.');
       setTimeout(() => {
@@ -66,22 +66,27 @@ export const LockScreen: React.FC<LockScreenProps> = () => {
     }
   };
 
-  const handleSaveSetup = (e: React.FormEvent) => {
+  const handleSaveSetup = async (e: React.FormEvent) => {
     e.preventDefault();
     const finalName = setupAgencyName.trim() || 'My Travel Agency';
-    const finalPin = setupPin.trim() || '1234';
+    const finalPin = setupPin.trim();
+    if (!/^\d{4}$/.test(finalPin)) {
+      setFeedbackMsg('Please choose a 4-digit security PIN.');
+      return;
+    }
 
     if (setupModeType === 'clean') {
-      clearDataForNewAgency(finalName, finalPin);
+      await clearDataForNewAgency(finalName, finalPin);
+      await unlockApp(finalPin);
     } else {
-      updateAgencyProfile({
+      await updateAgencyProfile({
         agencyName: finalName,
         tagline: setupTagline,
         address: setupCity,
         pinCode: finalPin,
         isConfigured: true,
       });
-      unlockApp(finalPin);
+      await unlockApp(finalPin);
     }
     setIsSetupMode(false);
   };
@@ -169,7 +174,7 @@ export const LockScreen: React.FC<LockScreenProps> = () => {
                     maxLength={4}
                     value={setupPin}
                     onChange={(e) => setSetupPin(e.target.value.replace(/\D/g, ''))}
-                    placeholder="1234"
+                    placeholder="••••"
                     className="w-full px-3 py-1.5 text-xs bg-[#FAF8F4] border border-[#1C1917]/15 rounded-lg text-[#1C1917] font-mono tabular-nums text-center"
                   />
                 </div>
@@ -298,7 +303,7 @@ export const LockScreen: React.FC<LockScreenProps> = () => {
                 </p>
               ) : (
                 <p className="text-[11px] text-[#78716C] mt-2">
-                  Default PIN: <code className="bg-[#EFECE6] text-[#1C1917] px-1.5 py-0.5 rounded font-mono font-medium tabular-nums">{agencyProfile.pinCode || '1234'}</code>
+                  Enter the agency PIN to continue.
                 </p>
               )}
             </div>
@@ -314,19 +319,7 @@ export const LockScreen: React.FC<LockScreenProps> = () => {
                   {digit}
                 </button>
               ))}
-              <button
-                type="button"
-                onClick={() => {
-                  const targetPin = agencyProfile.pinCode || '1234';
-                  setPin(targetPin);
-                  verifyPin(targetPin);
-                }}
-                className="h-11 rounded-lg bg-[#F7F4EE] hover:bg-[#EFECE6] text-[#1C1917] text-[10px] font-medium border border-[#1C1917]/10 transition-colors flex flex-col items-center justify-center leading-tight"
-                title="Auto unlock with PIN"
-              >
-                <KeyRound className="w-3.5 h-3.5 mb-0.5 text-sage-600" strokeWidth={1.5} />
-                Quick unlock
-              </button>
+              <span />
               <button
                 type="button"
                 onClick={() => handleKeyPress('0')}
