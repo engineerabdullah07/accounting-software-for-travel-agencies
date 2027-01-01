@@ -21,10 +21,10 @@ export const LoginView: React.FC<LoginViewProps> = ({ onOpenPortal }) => {
   };
 
   const handleQuickDemo = async () => {
-    setUsername('admin');
+    setUsername('demo');
     setPassword('Travel@2026');
     setSubmitting(true);
-    await login('admin', 'Travel@2026');
+    await login('demo', 'Travel@2026');
     setSubmitting(false);
   };
 
@@ -161,7 +161,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onOpenPortal }) => {
               onClick={handleQuickDemo}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F7F4EE] hover:bg-[#EFECE6] border border-[#1C1917]/10 text-[#1C1917] text-xs font-medium transition-colors"
             >
-              <span>Quick admin sign-in</span>
+              <span>Quick demo sign-in</span>
             </button>
           </div>
         </div>

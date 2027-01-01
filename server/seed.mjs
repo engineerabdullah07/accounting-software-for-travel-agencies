@@ -11,10 +11,24 @@ export function ensureSystemAccounts() {
   }
 }
 
+export function keepDemoAccountOnly() {
+  // Demo workspace shows one demo account only. Remove the old role
+  // demo users (manager/accountant/booking/staff/viewer) and rename
+  // the admin demo login to demo.
+  db.prepare(
+    "DELETE FROM users WHERE username IN ('manager', 'accountant', 'booking', 'staff', 'viewer')",
+  ).run();
+  const demo = db.prepare("SELECT id FROM users WHERE username = 'demo'").get();
+  if (!demo) {
+    db.prepare("UPDATE users SET username = 'demo', full_name = 'Demo User' WHERE username = 'admin'").run();
+  }
+}
+
 export function seedIfEmpty() {
   const userCount = db.prepare('SELECT COUNT(*) AS cnt FROM users').get().cnt;
   if (userCount > 0) {
     ensureSystemAccounts();
+    keepDemoAccountOnly();
     return;
   }
 
@@ -33,19 +47,14 @@ export function seedIfEmpty() {
   ];
   branches.forEach(b => insertBranch.run(...b));
 
-  // 2. Users (Initial seed password: Travel@2026)
+  // 2. Users (demo account only; initial seed password: Travel@2026)
   const insertUser = db.prepare(`
     INSERT INTO users (id, username, full_name, role, branch_id, password_hash, permissions_json, is_active, created_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
   const demoPass = hashPassword('Travel@2026');
   const users = [
-    ['usr-admin', 'admin', 'Abdullah', 'ADMIN', null, demoPass, JSON.stringify(ROLE_PRESETS.ADMIN), 1, now],
-    ['usr-mgr', 'manager', 'Usman Tariq', 'MANAGER', 'br-ho', demoPass, JSON.stringify(ROLE_PRESETS.MANAGER), 1, now],
-    ['usr-acc', 'accountant', 'Saad Malik', 'ACCOUNTANT', null, demoPass, JSON.stringify(ROLE_PRESETS.ACCOUNTANT), 1, now],
-    ['usr-bkg', 'booking', 'Zainab Noor', 'BOOKING_STAFF', 'br-isb', demoPass, JSON.stringify(ROLE_PRESETS.BOOKING_STAFF), 1, now],
-    ['usr-stf', 'staff', 'Kamran Ali', 'OFFICE_STAFF', 'br-khi', demoPass, JSON.stringify(ROLE_PRESETS.OFFICE_STAFF), 1, now],
-    ['usr-view', 'viewer', 'Audit Reviewer', 'VIEW_ONLY', null, demoPass, JSON.stringify(ROLE_PRESETS.VIEW_ONLY), 1, now],
+    ['usr-demo', 'demo', 'Demo User', 'ADMIN', null, demoPass, JSON.stringify(ROLE_PRESETS.ADMIN), 1, now],
   ];
   users.forEach(u => insertUser.run(...u));
 
@@ -309,5 +318,5 @@ export function seedIfEmpty() {
   db.prepare(`
     INSERT INTO activity_logs (id, branch_id, user_id, username, action, entity_type, entity_id, details, ip_address, created_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `).run('log-1', 'ALL', 'usr-admin', 'admin', 'SYSTEM_SEED', 'SYSTEM', 'init', 'Initialized TravelLedger ERP SQLite workspace', '127.0.0.1', now);
+  `).run('log-1', 'ALL', 'usr-demo', 'demo', 'SYSTEM_SEED', 'SYSTEM', 'init', 'Initialized TravelLedger ERP SQLite workspace', '127.0.0.1', now);
 }
